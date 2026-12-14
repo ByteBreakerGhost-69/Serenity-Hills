@@ -1,0 +1,269 @@
+"use client";
+
+import { CameraControls, CameraControlsImpl, PerformanceMonitor } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import * as THREE from "three";
+import { VILLA_ROOMS, getRoom } from "@/content/villa";
+import type { Room } from "@/content/types";
+import { SceneLighting } from "@/features/scene/SceneLighting";
+import { LIGHTING, QUALITY_SETTINGS, type LightingPreset, type ResolvedQuality } from "@/features/scene/quality";
+import { activeFloorFor, type CameraPreset, type ExplorerState, type ViewMode } from "./explorer-state";
+import { VillaLandscape } from "./VillaLandscape";
+import { VillaModel } from "./VillaModel";
+import { FF_LEVEL, GF_LEVEL, roomCenter } from "./villa-geometry";
+
+const tmpV = new THREE.Vector3();
+
+/** Memproyeksikan posisi label ruang ke layar setiap frame tanpa setState (DOM diubah lewat ref). */
+function HotspotProjector({ rooms, els }: { rooms: Room[]; els: MutableRefObject<Map<string, HTMLElement>> }) {
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  useFrame(() => {
+    for (const r of rooms) {
+      const el = els.current.get(r.id);
+      if (!el) continue;
+      const c = roomCenter(r);
+      tmpV.set(c.x, c.y + 1.4, c.z).project(camera);
+      const visible = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05;
+      el.style.opacity = visible ? "1" : "0";
+      el.style.transform = `translate(-50%, -50%) translate(${((tmpV.x + 1) / 2) * size.width}px, ${((1 - tmpV.y) / 2) * size.height}px)`;
+    }
+  });
+  return null;
+}
+
+export interface CameraApi {
+  rotate: (dir: -1 | 1) => void;
+  zoom: (dir: -1 | 1) => void;
+}
+
+export type Pose = [number, number, number, number, number, number];
+
+const PRESETS: Record<CameraPreset, Pose> = {
+  iso: [34, 26, 42, 0, 3.5, 1],
+  front: [0, 6.5, 54, 0, 4.5, 0],
+  side: [56, 8, 4, 0, 4.5, 0],
+  rear: [-6, 10, -50, 0, 4, 0],
+  top: [0, 72, 0.01, 0, 0, 0],
+};
+
+function floorPose(mode: ViewMode): Pose {
+  if (mode === "GF") return [18, 30, 30, 0, GF_LEVEL, 2];
+  if (mode === "FF") return [18, 34, 30, 0, FF_LEVEL, 2];
+  return PRESETS.iso;
+}
+
+function CameraRig({
+  state,
+  reducedMotion,
+  apiRef,
+  mode,
+  wheelActive,
+  drift,
+  pose: poseOverride,
+}: {
+  drift: boolean;
+  pose?: Pose;
+  state: Pick<ExplorerState, "cameraRequest" | "viewMode" | "selectedRoomId">;
+  reducedMotion: boolean;
+  apiRef?: MutableRefObject<CameraApi | null>;
+  mode: "explorer" | "hero";
+  wheelActive: boolean;
+}) {
+  const controls = useRef<CameraControls>(null);
+  const { cameraRequest, viewMode, selectedRoomId } = state;
+  const firstRun = useRef(true);
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+    const animate = !reducedMotion && !firstRun.current;
+    firstRun.current = false;
+    let pose: Pose;
+    if (poseOverride) {
+      pose = poseOverride;
+    } else if (cameraRequest.preset === "focus") {
+      const room = getRoom(selectedRoomId);
+      if (!room) return;
+      const p = roomCenter(room);
+      pose = [p.x + 9, p.y + 15, p.z + 15, p.x, p.y + 0.5, p.z];
+    } else if (cameraRequest.preset === "floor") {
+      pose = floorPose(viewMode);
+    } else {
+      pose = mode === "hero" ? [36, 9, 60, -11, 5, 0] : PRESETS[cameraRequest.preset];
+    }
+    // Layar potret (mobile) butuh jarak kamera lebih jauh agar seluruh lantai terlihat.
+    const k = poseOverride ? 1 : aspect < 0.8 ? 1.75 : aspect < 1.3 ? 1.3 : 1;
+    const [px, py, pz, tx, ty, tz] = pose;
+    void c.setLookAt(tx + (px - tx) * k, ty + (py - ty) * k, tz + (pz - tz) * k, tx, ty, tz, animate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraRequest.nonce, cameraRequest.preset]);
+
+  useEffect(() => {
+    if (!apiRef) return;
+    apiRef.current = {
+      rotate: (dir) => void controls.current?.rotate((dir * Math.PI) / 8, 0, !reducedMotion),
+      zoom: (dir) => void controls.current?.dolly(dir * 8, !reducedMotion),
+    };
+    return () => {
+      apiRef.current = null;
+    };
+  }, [apiRef, reducedMotion]);
+
+  // Scroll halaman tidak dibajak: roda mouse baru men-zoom setelah kanvas diklik.
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+    c.mouseButtons.wheel = wheelActive ? CameraControlsImpl.ACTION.DOLLY : CameraControlsImpl.ACTION.NONE;
+  }, [wheelActive]);
+
+  // Drift sinematik pelan untuk hero (dimatikan saat reduced motion / jeda).
+  useFrame((_, delta) => {
+    if (mode !== "hero" || reducedMotion || !drift) return;
+    controls.current?.rotate(delta * 0.035, 0, false);
+  });
+
+  return (
+    <CameraControls
+      ref={controls}
+      makeDefault
+      enabled={mode === "explorer"}
+      minDistance={7}
+      maxDistance={130}
+      minPolarAngle={0.02}
+      maxPolarAngle={Math.PI * 0.47}
+      smoothTime={0.6}
+      draggingSmoothTime={0.12}
+      truckSpeed={1}
+    />
+  );
+}
+
+/** Batasi titik target kamera agar villa tidak "hilang". */
+function TargetBounds() {
+  const controls = useThree((s) => s.controls) as unknown as CameraControls | null;
+  useEffect(() => {
+    if (!controls) return;
+    controls.setBoundary(new THREE.Box3(new THREE.Vector3(-30, -1, -30), new THREE.Vector3(30, 16, 30)));
+  }, [controls]);
+  return null;
+}
+
+function ContextLossWatcher({ onLost }: { onLost: () => void }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const el = gl.domElement;
+    const handler = (e: Event) => {
+      e.preventDefault();
+      onLost();
+    };
+    el.addEventListener("webglcontextlost", handler);
+    return () => el.removeEventListener("webglcontextlost", handler);
+  }, [gl, onLost]);
+  return null;
+}
+
+export interface VillaCanvasProps {
+  state: Pick<ExplorerState, "viewMode" | "cutaway" | "exploded" | "hotspots" | "selectedRoomId" | "cameraRequest" | "ambient"> & {
+    lighting: LightingPreset;
+  };
+  quality: ResolvedQuality;
+  reducedMotion: boolean;
+  inView: boolean;
+  onSelectRoom?: (id: string) => void;
+  onReady?: () => void;
+  onContextLost?: () => void;
+  apiRef?: MutableRefObject<CameraApi | null>;
+  mode?: "explorer" | "hero";
+  className?: string;
+  wheelActive?: boolean;
+  /** Pose kamera tetap (dipakai rute capture render). */
+  pose?: Pose;
+  preserveDrawingBuffer?: boolean;
+}
+
+export default function VillaCanvas({
+  state,
+  quality,
+  reducedMotion,
+  inView,
+  onSelectRoom,
+  onReady,
+  onContextLost,
+  apiRef,
+  mode = "explorer",
+  className,
+  wheelActive = false,
+  pose,
+  preserveDrawingBuffer = false,
+}: VillaCanvasProps) {
+  const settings = QUALITY_SETTINGS[quality];
+  const [dpr, setDpr] = useState<number>(settings.dpr[1]);
+  const animate = state.ambient && !reducedMotion;
+  const frameloop = !inView ? "never" : animate ? "always" : "demand";
+
+  const activeFloor = mode === "explorer" ? activeFloorFor(state.viewMode, state.cutaway, state.exploded) : null;
+  const hotspotRooms = activeFloor
+    ? VILLA_ROOMS.filter((r) => r.floor === activeFloor && r.kind !== "water" && (state.hotspots || r.id === state.selectedRoomId))
+    : [];
+  const hotspotEls = useRef(new Map<string, HTMLElement>());
+
+  return (
+    <div className={className}>
+    <Canvas
+      className="!absolute inset-0"
+      shadows={settings.shadows}
+      dpr={[settings.dpr[0], Math.min(dpr, settings.dpr[1])]}
+      frameloop={frameloop}
+      gl={{ antialias: settings.antialias, powerPreference: "high-performance", preserveDrawingBuffer }}
+      camera={{ position: [34, 26, 42], fov: 38, near: 0.5, far: 2000 }}
+      onCreated={() => onReady?.()}
+      aria-label="Model 3D konseptual Private Villa"
+    >
+      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} />
+      <ContextLossWatcher onLost={() => onContextLost?.()} />
+      <SceneLighting preset={state.lighting} shadows={settings.shadows} shadowMapSize={settings.shadowMapSize} />
+      <CameraRig state={state} reducedMotion={reducedMotion} apiRef={apiRef} mode={mode} wheelActive={wheelActive} drift={animate} pose={pose} />
+      <TargetBounds />
+      <VillaModel
+        viewMode={state.viewMode}
+        cutaway={state.cutaway}
+        exploded={state.exploded}
+        selectedRoomId={state.selectedRoomId}
+        onSelectRoom={onSelectRoom}
+        windowGlow={LIGHTING[state.lighting].windowGlow}
+        reducedMotion={reducedMotion}
+        interactive={mode === "explorer"}
+      />
+      <VillaLandscape animate={animate} density={settings.treeDensity} shadows={settings.shadows} />
+      <HotspotProjector rooms={hotspotRooms} els={hotspotEls} />
+    </Canvas>
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      {hotspotRooms.map((r) => {
+        const selected = r.id === state.selectedRoomId;
+        return (
+          <button
+            key={r.id}
+            type="button"
+            tabIndex={-1}
+            ref={(el) => {
+              if (el) hotspotEls.current.set(r.id, el);
+              else hotspotEls.current.delete(r.id);
+            }}
+            onClick={() => onSelectRoom?.(r.id)}
+            style={{ opacity: 0 }}
+            className={[
+              "pointer-events-auto absolute left-0 top-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm transition-[background-color,opacity] duration-150",
+              selected ? "z-10 border-bronze bg-ink text-paper" : "border-ink/10 bg-paper/90 text-ink hover:bg-paper",
+            ].join(" ")}
+          >
+            {r.name}
+          </button>
+        );
+      })}
+    </div>
+    </div>
+  );
+}

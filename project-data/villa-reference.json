@@ -1,0 +1,44 @@
+{
+  "id": "serenity-private-villa-reference",
+  "name": "Serenity Hills Private Villa",
+  "status": "illustrative",
+  "source": "reference-assets/blueprints/Serenity Hills Luxury Villa Blueprint.png",
+  "plot": {
+    "widthM": 30,
+    "depthM": 40,
+    "areaM2": 1200,
+    "status": "as-labeled-in-reference"
+  },
+  "buildingArea": {
+    "valueM2": 650,
+    "qualifier": "approximately",
+    "status": "as-labeled-in-reference"
+  },
+  "floors": 2,
+  "bedroomLabel": "4 + 1 (guest)",
+  "bathroomLabel": "5 + 1",
+  "garageSpaces": 4,
+  "features": [
+    "Kolam renang",
+    "Teras",
+    "Taman",
+    "Ruang studio",
+    "Ruang ibadah",
+    "Garasi 4 mobil"
+  ],
+  "floorPlans": [
+    {
+      "id": "floor-1",
+      "label": "Denah Lantai 1",
+      "geometryAccuracy": "approximate",
+      "image": "reference-assets/blueprints/Serenity Hills Luxury Villa Blueprint.png"
+    },
+    {
+      "id": "floor-2",
+      "label": "Denah Lantai 2",
+      "geometryAccuracy": "approximate",
+      "image": "reference-assets/blueprints/Serenity Hills Luxury Villa Blueprint.png"
+    }
+  ],
+  "warning": "This is a raster concept blueprint. Room-level dimensions and construction details are not supplied."
+}

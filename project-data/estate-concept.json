@@ -1,0 +1,84 @@
+{
+  "project": "Serenity Hills Premium Estate",
+  "dataStatus": "concept",
+  "sourceNote": "Illustrative values from a conceptual executive summary; not surveyed, approved, or verified project data.",
+  "siteArea": {
+    "value": 120,
+    "unit": "ha",
+    "status": "concept"
+  },
+  "estimatedResidentialUnits": {
+    "value": 2300,
+    "unit": "units",
+    "status": "concept"
+  },
+  "residentialMix": [
+    {
+      "id": "villa",
+      "label": "Villa Eksklusif",
+      "units": 500,
+      "landAreaHa": 50,
+      "densityUnitsPerHa": 10,
+      "status": "concept"
+    },
+    {
+      "id": "townhouse",
+      "label": "Townhouse",
+      "units": 1200,
+      "landAreaHa": 30,
+      "densityUnitsPerHa": 40,
+      "status": "concept"
+    },
+    {
+      "id": "mid-rise",
+      "label": "Apartemen Menengah",
+      "units": 600,
+      "landAreaHa": 6,
+      "densityUnitsPerHa": 100,
+      "status": "concept"
+    }
+  ],
+  "otherLandUseConcepts": [
+    {
+      "id": "retail",
+      "label": "Komersial / Retail / F&B",
+      "landAreaHa": 3
+    },
+    {
+      "id": "club",
+      "label": "Klub Rekreasi & Olahraga",
+      "landAreaHa": 2
+    },
+    {
+      "id": "education",
+      "label": "Pendidikan",
+      "landAreaHa": 2
+    },
+    {
+      "id": "health",
+      "label": "Kesehatan",
+      "landAreaHa": 2
+    },
+    {
+      "id": "worship",
+      "label": "Tempat Ibadah",
+      "landAreaHa": 1
+    },
+    {
+      "id": "staff",
+      "label": "Perumahan Staf",
+      "landAreaHa": 1
+    },
+    {
+      "id": "roads-infrastructure",
+      "label": "Jalan & Infrastruktur",
+      "landAreaHa": 10
+    },
+    {
+      "id": "green-water",
+      "label": "Ruang Terbuka Hijau & Air",
+      "landAreaHa": 13
+    }
+  ],
+  "warning": "Use only for concept demos. Never display as a confirmed development plan without owner verification."
+}

@@ -1,0 +1,19 @@
+{
+  "assets": [
+    {
+      "id": "villa-blueprint-reference",
+      "filePath": "reference-assets/blueprints/Serenity Hills Luxury Villa Blueprint.png",
+      "sourceUrl": "",
+      "creator": "User-provided reference asset",
+      "licenseName": "User-provided for this project context; confirm ownership/usage rights before public redistribution",
+      "licenseUrl": "",
+      "attributionText": "",
+      "downloadedAt": "2026-12-14",
+      "modifications": "None; original file preserved",
+      "commercialUseAllowed": "not verified",
+      "redistributionAllowed": "not verified",
+      "status": "reference-only",
+      "notes": "Do not treat as CAD/BIM or a technically verified construction drawing."
+    }
+  ]
+}
