@@ -2,6 +2,14 @@
 
 Diperbarui: 2026-12-14 · Status: **SEBAGIAN** (seluruh P0 dan sebagian besar P1 berjalan; sisa pekerjaan di bawah menunggu data/keputusan pemilik)
 
+## Deployment (2026-12-14)
+
+- Produksi: https://serenity-hills-phi.vercel.app (Vercel, paket Hobby, disetujui pemilik).
+- Setiap push ke `main` otomatis men-deploy ulang.
+- Diverifikasi di situs live: 10/10 tes E2E (`E2E_BASE_URL=https://serenity-hills-phi.vercel.app npx playwright test`) lulus.
+- Paket Hobby hanya untuk pemakaian non-komersial; pemasaran properti sungguhan memerlukan paket berbayar.
+- Rate-limit formulir berbasis memori per instance serverless; ganti sebelum menyambungkan pengiriman nyata.
+
 ## Cara menjalankan
 
 ```bash
@@ -76,7 +84,7 @@ Aksesibilitas: skip link, landmark, heading berurutan, focus-visible, menu mobil
 2. Persetujuan arah visual (palet, Cormorant Garamond + Manrope, gaya render low-poly) atau penyediaan render resmi.
 3. Penyedia & kebijakan privasi untuk formulir (email/CRM/WhatsApp), retensi data.
 4. Fakta publik: lokasi, identitas pengembang, kontak, status perizinan, nama distrik final.
-5. Hosting/domain — belum ada deployment (sesuai docs/15, menunggu persetujuan).
+5. Domain kustom — saat ini memakai domain bawaan Vercel.
 
 ## Milestone berikutnya yang disarankan
 
