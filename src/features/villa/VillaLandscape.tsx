@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { PLOT, VILLA_ROOMS } from "@/content/villa";
 import { boxAt, merge, mulberry32 } from "@/features/scene/geometry";
 import { Trees, type TreeInstance } from "@/features/scene/Trees";
 import { useAnimatedWater, useWaterMaterial } from "@/features/scene/Water";
+import { contactShadowMaterial, footprintShadowTexture, surfaceMaterial } from "@/features/scene/materials";
+import type { LightingPreset } from "@/features/scene/quality";
 import { wx, wz } from "./villa-geometry";
 
 function buildTrees(density: number): TreeInstance[] {
@@ -46,11 +48,59 @@ function buildTrees(density: number): TreeInstance[] {
   return out;
 }
 
-export function VillaLandscape({ animate, density = 1, shadows = true }: { animate: boolean; density?: number; shadows?: boolean }) {
+function useGroundMaterials(detail: boolean) {
+  return useMemo(() => {
+    const k = detail ? 1 : 0;
+    return {
+      context: surfaceMaterial("#5f6b40", { pattern: "mottle", secondary: "#777a4a", scale: 3.5, tone: 0.2, bump: 0.02 * k }, { roughness: 1 }),
+      lawn: surfaceMaterial("#66773f", { pattern: "mottle", secondary: "#7d8a4c", scale: 1.6, tone: 0.2, bump: 0.02 * k }, { roughness: 1 }),
+      road: surfaceMaterial("#4d4c49", { scale: 0.7, tone: 0.24, rough: 0.2, bump: 0.006 * k }, { roughness: 0.9 }),
+      coping: surfaceMaterial("#cbc1ad", { pattern: "grid", spacing: 0.6, joint: 0.22, scale: 1.3, tone: 0.14, bump: 0.006 * k }, { roughness: 0.7 }),
+      wall: surfaceMaterial("#c5bcaa", { scale: 1.5, tone: 0.1, bump: 0.006 * k, aoStrength: 0.3 }, { roughness: 0.93 }),
+      drive: surfaceMaterial("#a99f8d", { pattern: "grid", spacing: 0.5, joint: 0.26, scale: 0.8, tone: 0.18, bump: 0.008 * k }, { roughness: 0.85, side: THREE.DoubleSide }),
+      planter: surfaceMaterial("#586b39", { pattern: "mottle", secondary: "#74824a", scale: 0.8, tone: 0.25, bump: 0.02 * k }, { roughness: 1 }),
+    };
+  }, [detail]);
+}
+
+export function VillaLandscape({
+  animate,
+  density = 1,
+  shadows = true,
+  detail = true,
+  lighting,
+}: {
+  animate: boolean;
+  density?: number;
+  shadows?: boolean;
+  detail?: boolean;
+  lighting: LightingPreset;
+}) {
   const trees = useMemo(() => buildTrees(density), [density]);
   const pool = VILLA_ROOMS.find((r) => r.id === "GF-POOL")!.rect;
-  const water = useWaterMaterial("#1d5e6b", "#6fb6bd");
+  const water = useWaterMaterial(lighting, { edge: 1 });
   useAnimatedWater(water, animate);
+  const ground = useGroundMaterials(detail);
+  useEffect(() => () => Object.values(ground).forEach((m) => m.dispose()), [ground]);
+
+  // Oklusi lembut di sekeliling tapak bangunan (dipanggang sekali, tanpa pass render tambahan).
+  const contact = useMemo(() => {
+    const rects = VILLA_ROOMS.filter((r) => r.floor === "GF" && r.kind !== "water").map((r) => ({
+      x: wx(r.rect.x) - 0.3,
+      z: wz(r.rect.z) - 0.3,
+      w: r.rect.w + 0.6,
+      d: r.rect.d + 0.6,
+    }));
+    const texture = footprintShadowTexture(rects, { width: PLOT.widthM + 8, depth: PLOT.depthM + 8 }, 2.6);
+    return { texture, material: contactShadowMaterial(texture, 0.5) };
+  }, []);
+  useEffect(
+    () => () => {
+      contact.texture.dispose();
+      contact.material.dispose();
+    },
+    [contact],
+  );
 
   const hard = useMemo(() => {
     const coping = merge([
@@ -81,41 +131,29 @@ export function VillaLandscape({ animate, density = 1, shadows = true }: { anima
   return (
     <group>
       {/* tanah konteks */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow>
-        <circleGeometry args={[260, 48]} />
-        <meshStandardMaterial color="#76845e" roughness={1} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow material={ground.context} renderOrder={20}>
+        <circleGeometry args={[700, 48]} />
       </mesh>
       {/* jalan lingkungan di depan lahan */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.005, wz(46)]} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.005, wz(46)]} receiveShadow material={ground.road}>
         <planeGeometry args={[220, 9]} />
-        <meshStandardMaterial color="#5f5f5a" roughness={0.95} />
       </mesh>
       {/* rumput lahan */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.0, 0]} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.0, 0]} receiveShadow material={ground.lawn} renderOrder={10}>
         <planeGeometry args={[PLOT.widthM, PLOT.depthM]} />
-        <meshStandardMaterial color="#8a9a69" roughness={1} />
       </mesh>
-      <mesh geometry={hard.coping} receiveShadow castShadow>
-        <meshStandardMaterial color="#d8cfbf" roughness={0.9} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.016, 0]} material={contact.material} renderOrder={1}>
+        <planeGeometry args={[PLOT.widthM + 8, PLOT.depthM + 8]} />
       </mesh>
-      <mesh geometry={hard.wall} receiveShadow castShadow={shadows}>
-        <meshStandardMaterial color="#cfc6b6" roughness={0.95} />
-      </mesh>
-      <mesh geometry={hard.drive} receiveShadow>
-        <meshStandardMaterial color="#b7ad9c" roughness={0.95} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={hard.planter} receiveShadow castShadow>
-        <meshStandardMaterial color="#6f7d55" roughness={1} />
-      </mesh>
+      <mesh geometry={hard.coping} material={ground.coping} receiveShadow castShadow />
+      <mesh geometry={hard.wall} material={ground.wall} receiveShadow castShadow={shadows} />
+      <mesh geometry={hard.drive} material={ground.drive} receiveShadow />
+      <mesh geometry={hard.planter} material={ground.planter} receiveShadow castShadow />
       {/* air kolam */}
-      <mesh
-        rotation-x={-Math.PI / 2}
-        position={[wx(pool.x + pool.w / 2), 0.22, wz(pool.z + pool.d / 2)]}
-        material={water}
-      >
+      <mesh rotation-x={-Math.PI / 2} position={[wx(pool.x + pool.w / 2), 0.22, wz(pool.z + pool.d / 2)]} material={water}>
         <planeGeometry args={[pool.w, pool.d]} />
       </mesh>
-      <Trees items={trees} animate={animate} castShadow={shadows} />
+      <Trees items={trees} animate={animate} castShadow={shadows} contactShadows />
     </group>
   );
 }

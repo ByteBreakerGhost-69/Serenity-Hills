@@ -1,10 +1,11 @@
 "use client";
 
-import { Environment, Lightformer, Sky } from "@react-three/drei";
+import { Environment } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { LIGHTING, type LightingPreset } from "./quality";
+import { SkyDome } from "./SkyDome";
 
 /** Rig cahaya bersama untuk scene villa & kawasan. Preset bersifat artistik, bukan simulasi cuaca. */
 export function SceneLighting({
@@ -13,7 +14,8 @@ export function SceneLighting({
   shadowMapSize,
   shadowExtent = 42,
   sunDistanceScale = 1,
-  fogRange = [90, 320],
+  fogRange = [110, 420],
+  environmentResolution = 256,
 }: {
   preset: LightingPreset;
   shadows: boolean;
@@ -21,30 +23,25 @@ export function SceneLighting({
   shadowExtent?: number;
   sunDistanceScale?: number;
   fogRange?: [number, number];
+  environmentResolution?: number;
 }) {
   const cfg = LIGHTING[preset];
   const { gl, scene, invalidate } = useThree();
   const sunPos = useMemo(() => cfg.sun.map((v) => v * sunDistanceScale) as [number, number, number], [cfg, sunDistanceScale]);
+  const [fogNear, fogFar] = fogRange;
 
   useEffect(() => {
     /* eslint-disable react-hooks/immutability -- renderer & scene R3F dimutasi secara imperatif di effect */
     gl.toneMappingExposure = cfg.exposure;
-    scene.fog = new THREE.Fog(cfg.fog, fogRange[0], fogRange[1]);
-    scene.background = new THREE.Color(cfg.background);
+    scene.fog = new THREE.Fog(cfg.fog, fogNear, fogFar);
+    scene.environmentIntensity = cfg.environmentIntensity;
     /* eslint-enable react-hooks/immutability */
     invalidate();
-  }, [gl, scene, cfg, fogRange, invalidate]);
+  }, [gl, scene, cfg, fogNear, fogFar, invalidate]);
 
   return (
     <>
-      <Sky
-        distance={4500}
-        sunPosition={cfg.sun}
-        turbidity={cfg.skyTurbidity}
-        rayleigh={cfg.skyRayleigh}
-        mieCoefficient={0.006}
-        mieDirectionalG={0.85}
-      />
+      <SkyDome config={cfg} below={cfg.fog} />
       <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiIntensity]} />
       <directionalLight
         position={sunPos}
@@ -52,8 +49,10 @@ export function SceneLighting({
         intensity={cfg.sunIntensity}
         castShadow={shadows}
         shadow-mapSize={[shadowMapSize, shadowMapSize]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.05}
+        shadow-radius={3.5}
+        shadow-intensity={cfg.shadowStrength}
         shadow-camera-left={-shadowExtent}
         shadow-camera-right={shadowExtent}
         shadow-camera-top={shadowExtent}
@@ -61,10 +60,9 @@ export function SceneLighting({
         shadow-camera-near={1}
         shadow-camera-far={shadowExtent * 6 * sunDistanceScale}
       />
-      <Environment resolution={64} frames={1}>
-        <Lightformer form="rect" intensity={preset === "evening" ? 0.6 : 1.4} color={cfg.hemiSky} scale={[40, 12, 1]} position={[0, 18, -30]} />
-        <Lightformer form="rect" intensity={0.6} color={cfg.sunColor} scale={[20, 8, 1]} position={[30, 10, 20]} rotation-y={-Math.PI / 3} />
-        <Lightformer form="rect" intensity={0.35} color={cfg.hemiGround} scale={[60, 60, 1]} position={[0, -8, 0]} rotation-x={Math.PI / 2} />
+      {/* Cahaya ambien & pantulan berasal dari langit yang sama; dipanggang sekali per preset. */}
+      <Environment key={preset} resolution={environmentResolution} frames={1}>
+        <SkyDome config={cfg} sunStrength={2} />
       </Environment>
     </>
   );

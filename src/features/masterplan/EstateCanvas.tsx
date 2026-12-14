@@ -8,7 +8,9 @@ import { DISTRICTS, DISTRICT_CATEGORY_META, SITE_BOUNDARY, getDistrict } from "@
 import type { District } from "@/content/types";
 import { SceneLighting } from "@/features/scene/SceneLighting";
 import { QUALITY_SETTINGS, type LightingPreset, type ResolvedQuality } from "@/features/scene/quality";
+import { TONE_MAPPING } from "@/features/scene/materials";
 import { Trees } from "@/features/scene/Trees";
+import { surfaceMaterial } from "@/features/scene/materials";
 import { useAnimatedWater, useWaterMaterial } from "@/features/scene/Water";
 import type { MasterplanLayers } from "./MasterplanSvg";
 import {
@@ -40,19 +42,31 @@ function DistrictPlate({
   onHover: (id: string | null) => void;
 }) {
   const geo = useMemo(() => plateGeometry(shapeFromPolygon(district.polygon), 1.2), [district]);
+  const material = useMemo(
+    () => surfaceMaterial("#888888", { scale: 6, tone: 0.1, bump: 0 }, { roughness: 1 }),
+    [],
+  );
+  useEffect(() => () => material.dispose(), [material]);
   const meta = DISTRICT_CATEGORY_META[district.category];
   const color = useMemo(() => {
-    const c = new THREE.Color(meta.fill);
+    // Warna legenda diredam ke arah tanah agar tidak tampak seperti pelat plastik.
+    const c = new THREE.Color(meta.fill).lerp(new THREE.Color("#7f8763"), district.category === "green" ? 0.55 : 0.32);
     if (selected) c.lerp(new THREE.Color("#ffffff"), 0.15);
     else if (hovered) c.lerp(new THREE.Color("#ffffff"), 0.25);
     else if (dimmed) c.lerp(new THREE.Color("#8d9384"), 0.35);
     return c;
-  }, [meta, selected, hovered, dimmed]);
+  }, [meta, selected, hovered, dimmed, district.category]);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    material.color.copy(color);
+    invalidate();
+  }, [material, color, invalidate]);
   const edges = useMemo(() => new THREE.EdgesGeometry(geo, 30), [geo]);
   return (
     <group position-y={selected ? 0.3 : 0}>
       <mesh
         geometry={geo}
+        material={material}
         receiveShadow
         onClick={(e) => {
           e.stopPropagation();
@@ -69,7 +83,6 @@ function DistrictPlate({
           document.body.style.cursor = "";
         }}
       >
-        <meshStandardMaterial color={color} roughness={0.95} />
       </mesh>
       {selected && (
         <lineSegments geometry={edges}>
@@ -83,6 +96,15 @@ function DistrictPlate({
 const Buildings = memo(function Buildings({ items, selectedDistrict, shadows }: { items: BuildingInstance[]; selectedDistrict: string | null; shadows: boolean }) {
   const bodyRef = useRef<THREE.InstancedMesh>(null);
   const roofRef = useRef<THREE.InstancedMesh>(null);
+  const mats = useMemo(
+    () => ({
+      body: surfaceMaterial("#ffffff", { scale: 3, tone: 0.1, bump: 0 }, { roughness: 0.82 }),
+      roof: surfaceMaterial("#4d4a46", { pattern: "courses", spacing: 1.4, joint: 0.3, scale: 3, tone: 0.22, bump: 0 }, { roughness: 0.66, flatShading: true }),
+      dome: surfaceMaterial("#cdc3a0", { scale: 3, tone: 0.12, bump: 0 }, { roughness: 0.45, metalness: 0.25 }),
+    }),
+    [],
+  );
+  useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
   const roofed = useMemo(() => items.filter((b) => b.roof), [items]);
   const domes = useMemo(() => items.filter((b) => b.dome), [items]);
   const geo = useMemo(() => {
@@ -128,45 +150,43 @@ const Buildings = memo(function Buildings({ items, selectedDistrict, shadows }: 
 
   return (
     <group>
-      <instancedMesh ref={bodyRef} args={[geo.body, undefined, items.length]} castShadow={shadows} receiveShadow>
-        <meshStandardMaterial roughness={0.85} />
-      </instancedMesh>
-      <instancedMesh ref={roofRef} args={[geo.roof, undefined, roofed.length]} castShadow={shadows}>
-        <meshStandardMaterial color="#454b51" roughness={0.8} flatShading />
-      </instancedMesh>
+      <instancedMesh ref={bodyRef} args={[geo.body, mats.body, items.length]} castShadow={shadows} receiveShadow />
+      <instancedMesh ref={roofRef} args={[geo.roof, mats.roof, roofed.length]} castShadow={shadows} />
       {domes.map((d) => (
-        <mesh key={`${d.x}-${d.z}`} position={[d.x, 1.2 + d.h, d.z]} castShadow={shadows}>
+        <mesh key={`${d.x}-${d.z}`} position={[d.x, 1.2 + d.h, d.z]} castShadow={shadows} material={mats.dome}>
           <sphereGeometry args={[8, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color="#d9cfa9" roughness={0.6} />
         </mesh>
       ))}
     </group>
   );
 });
 
-function EstateGround({ animate }: { animate: boolean }) {
+function EstateGround({ animate, lighting }: { animate: boolean; lighting: LightingPreset }) {
   const site = useMemo(() => plateGeometry(shapeFromPolygon(SITE_BOUNDARY), 0.8), []);
   const water = useMemo(() => plateGeometry(waterShapes(), 1.5), []);
   const roadsP = useMemo(() => roadGeometry("primary"), []);
   const roadsS = useMemo(() => roadGeometry("secondary"), []);
-  const waterMat = useWaterMaterial("#2b6672", "#79b7bd", 0.06);
+  const waterMat = useWaterMaterial(lighting, { scale: 0.14, shallow: "#3c7f7e" });
   useAnimatedWater(waterMat, animate);
+  const mats = useMemo(
+    () => ({
+      context: surfaceMaterial("#687248", { pattern: "mottle", secondary: "#727a4e", scale: 24, tone: 0.11, bump: 0 }, { roughness: 1 }),
+      site: surfaceMaterial("#7b895c", { pattern: "mottle", secondary: "#879064", scale: 12, tone: 0.12, bump: 0 }, { roughness: 1 }),
+      roadP: surfaceMaterial("#cfc9bb", { scale: 4, tone: 0.12, bump: 0 }, { roughness: 0.9, side: THREE.DoubleSide }),
+      roadS: surfaceMaterial("#bfb8a8", { scale: 4, tone: 0.12, bump: 0 }, { roughness: 0.92, side: THREE.DoubleSide }),
+    }),
+    [],
+  );
+  useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.5} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2} position-y={-0.5} receiveShadow material={mats.context} renderOrder={20}>
         <circleGeometry args={[2400, 64]} />
-        <meshStandardMaterial color="#7d8a64" roughness={1} />
       </mesh>
-      <mesh geometry={site} receiveShadow>
-        <meshStandardMaterial color="#a8b48d" roughness={1} />
-      </mesh>
+      <mesh geometry={site} material={mats.site} receiveShadow renderOrder={10} />
       <mesh geometry={water} material={waterMat} position-y={0.2} />
-      <mesh geometry={roadsP} receiveShadow>
-        <meshStandardMaterial color="#f3efe6" roughness={0.9} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={roadsS} receiveShadow>
-        <meshStandardMaterial color="#e9e3d6" roughness={0.9} side={THREE.DoubleSide} />
-      </mesh>
+      <mesh geometry={roadsP} material={mats.roadP} receiveShadow />
+      <mesh geometry={roadsS} material={mats.roadS} receiveShadow />
     </group>
   );
 }
@@ -288,10 +308,10 @@ export default function EstateCanvas({
     <div className={className}>
       <Canvas
         className="!absolute inset-0"
-        shadows={settings.shadows}
+        shadows={settings.shadows ? "percentage" : false}
         dpr={[settings.dpr[0], Math.min(dpr, settings.dpr[1])]}
         frameloop={!inView ? "never" : animate ? "always" : "demand"}
-        gl={{ antialias: settings.antialias, powerPreference: "high-performance", logarithmicDepthBuffer: false }}
+        gl={{ antialias: settings.antialias, powerPreference: "high-performance", logarithmicDepthBuffer: false, toneMapping: TONE_MAPPING }}
         camera={{ position: [60, 560, 640], fov: 40, near: 2, far: 6000 }}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener("webglcontextlost", (e) => {
@@ -310,9 +330,10 @@ export default function EstateCanvas({
           shadowExtent={620}
           sunDistanceScale={9}
           fogRange={[1200, 3600]}
+          environmentResolution={quality === "lite" ? 64 : 256}
         />
         <EstateCamera selectedId={selectedId} reducedMotion={reducedMotion} apiRef={apiRef} wheelActive={wheelActive} pose={pose} />
-        <EstateGround animate={animate} />
+        <EstateGround animate={animate} lighting={lighting} />
         {layers.districts &&
           DISTRICTS.map((d) => (
             <DistrictPlate

@@ -8,6 +8,7 @@ import { VILLA_ROOMS, getRoom } from "@/content/villa";
 import type { Room } from "@/content/types";
 import { SceneLighting } from "@/features/scene/SceneLighting";
 import { LIGHTING, QUALITY_SETTINGS, type LightingPreset, type ResolvedQuality } from "@/features/scene/quality";
+import { TONE_MAPPING } from "@/features/scene/materials";
 import { activeFloorFor, type CameraPreset, type ExplorerState, type ViewMode } from "./explorer-state";
 import { VillaLandscape } from "./VillaLandscape";
 import { VillaModel } from "./VillaModel";
@@ -214,17 +215,17 @@ export default function VillaCanvas({
     <div className={className}>
     <Canvas
       className="!absolute inset-0"
-      shadows={settings.shadows}
+      shadows={settings.shadows ? "percentage" : false}
       dpr={[settings.dpr[0], Math.min(dpr, settings.dpr[1])]}
       frameloop={frameloop}
-      gl={{ antialias: settings.antialias, powerPreference: "high-performance", preserveDrawingBuffer }}
+      gl={{ antialias: settings.antialias, powerPreference: "high-performance", preserveDrawingBuffer, toneMapping: TONE_MAPPING }}
       camera={{ position: [34, 26, 42], fov: 38, near: 0.5, far: 2000 }}
       onCreated={() => onReady?.()}
       aria-label="Model 3D konseptual Private Villa"
     >
       <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} />
       <ContextLossWatcher onLost={() => onContextLost?.()} />
-      <SceneLighting preset={state.lighting} shadows={settings.shadows} shadowMapSize={settings.shadowMapSize} />
+      <SceneLighting preset={state.lighting} shadows={settings.shadows} shadowMapSize={settings.shadowMapSize} environmentResolution={quality === "lite" ? 64 : 256} />
       <CameraRig state={state} reducedMotion={reducedMotion} apiRef={apiRef} mode={mode} wheelActive={wheelActive} drift={animate} pose={pose} />
       <TargetBounds />
       <VillaModel
@@ -234,10 +235,11 @@ export default function VillaCanvas({
         selectedRoomId={state.selectedRoomId}
         onSelectRoom={onSelectRoom}
         windowGlow={LIGHTING[state.lighting].windowGlow}
+        detail={quality !== "lite"}
         reducedMotion={reducedMotion}
         interactive={mode === "explorer"}
       />
-      <VillaLandscape animate={animate} density={settings.treeDensity} shadows={settings.shadows} />
+      <VillaLandscape animate={animate} density={settings.treeDensity} shadows={settings.shadows} detail={quality !== "lite"} lighting={state.lighting} />
       <HotspotProjector rooms={hotspotRooms} els={hotspotEls} />
     </Canvas>
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>

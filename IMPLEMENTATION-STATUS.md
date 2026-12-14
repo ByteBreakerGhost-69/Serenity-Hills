@@ -10,6 +10,13 @@ Diperbarui: 2026-12-14 · Status: **SEBAGIAN** (seluruh P0 dan sebagian besar P1
 - Paket Hobby hanya untuk pemakaian non-komersial; pemasaran properti sungguhan memerlukan paket berbayar.
 - Rate-limit formulir berbasis memori per instance serverless; ganti sebelum menyambungkan pengiriman nyata.
 
+## Fase visual 1 — pencahayaan & material (2026-12-14, live)
+
+- Langit prosedural + environment map dari langit yang sama; tone mapping Khronos PBR Neutral; bayangan PCF lembut; bayangan kontak.
+- Material permukaan prosedural (`src/features/scene/materials.ts`): plester, batu, genteng, kayu, paving, rumput, aspal; kaca ber-Fresnel; air dengan pantulan langit.
+- Tidak ada model, aset eksternal, atau dependensi baru. Geometri & interaksi tidak berubah. 12 render galeri dibuat ulang.
+- Belum fotorealistik: pohon/palem, furnitur, tangga, dan massing kawasan masih geometri sederhana (fase 2–4).
+
 ## Cara menjalankan
 
 ```bash

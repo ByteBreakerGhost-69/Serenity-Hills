@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { FloorId, Room } from "@/content/types";
 import { VILLA_ROOMS } from "@/content/villa";
 import { activeFloorFor, type ViewMode } from "./explorer-state";
+import { applySurface, glassMaterial, surfaceMaterial, type SurfaceOptions } from "@/features/scene/materials";
 import {
   FF_LEVEL,
   GF_LEVEL,
@@ -25,16 +26,16 @@ import {
 const CUT_HEIGHT = 1.35;
 
 const TILE_COLOR: Record<Room["kind"], string> = {
-  living: "#cdb798",
-  bedroom: "#c2a988",
-  bath: "#c6cdcf",
-  service: "#cbc4b7",
-  outdoor: "#b5a487",
-  circulation: "#d2c6b0",
+  living: "#b59772",
+  bedroom: "#aa8b68",
+  bath: "#b3b7b4",
+  service: "#aaa498",
+  outdoor: "#a5977f",
+  circulation: "#c4b9a4",
   void: "#000000",
   water: "#000000",
 };
-const SELECTED = new THREE.Color("#a68a62");
+const SELECTED = new THREE.Color("#c08f3e");
 const HOVER = new THREE.Color("#e7dcc6");
 
 export interface VillaModelProps {
@@ -45,37 +46,44 @@ export interface VillaModelProps {
   onSelectRoom?: (id: string) => void;
   windowGlow: number;
   reducedMotion: boolean;
+  detail?: boolean;
   interactive?: boolean;
 }
 
-function useMaterials() {
-  return useMemo(
-    () => ({
-      wall: new THREE.MeshStandardMaterial({ color: "#ece6da", roughness: 0.88 }),
-      wallFF: new THREE.MeshStandardMaterial({ color: "#efe9de", roughness: 0.88 }),
-      glass: new THREE.MeshStandardMaterial({
-        color: "#93aab3",
-        roughness: 0.08,
-        metalness: 0.25,
-        transparent: true,
-        opacity: 0.42,
-        emissive: new THREE.Color("#ffc98a"),
-        emissiveIntensity: 0,
-        depthWrite: false,
-      }),
-      frame: new THREE.MeshStandardMaterial({ color: "#2f2a24", roughness: 0.55, metalness: 0.3 }),
-      stone: new THREE.MeshStandardMaterial({ color: "#8c8476", roughness: 0.95 }),
-      slab: new THREE.MeshStandardMaterial({ color: "#d8d0c2", roughness: 0.9 }),
-      roof: new THREE.MeshStandardMaterial({ color: "#3b4249", roughness: 0.75, side: THREE.DoubleSide, flatShading: true }),
-      fascia: new THREE.MeshStandardMaterial({ color: "#e9e2d4", roughness: 0.8 }),
-      timber: new THREE.MeshStandardMaterial({ color: "#8a6a4a", roughness: 0.7 }),
-      furniture: new THREE.MeshStandardMaterial({ color: "#efe7d8", roughness: 0.9 }),
-      column: new THREE.MeshStandardMaterial({ color: "#f1ece2", roughness: 0.7 }),
-      line: new THREE.MeshBasicMaterial({ color: "#f4f1ea" }),
-      railGlass: new THREE.MeshStandardMaterial({ color: "#b8cbd1", transparent: true, opacity: 0.3, roughness: 0.05, depthWrite: false }),
-    }),
-    [],
-  );
+function useMaterials(detail: boolean) {
+  return useMemo(() => {
+    const k = detail ? 1 : 0; // preset ringan: tanpa relief
+    const plaster = (color: string, aoBase: number) =>
+      surfaceMaterial(color, { scale: 2.4, tone: 0.05, rough: 0.12, bump: 0.0018 * k, aoBase, aoStrength: 0.3 }, { roughness: 0.9 });
+    return {
+      wall: plaster("#ddd5c6", GF_LEVEL),
+      wallFF: plaster("#e1dacc", FF_LEVEL),
+      glass: glassMaterial(),
+      frame: new THREE.MeshStandardMaterial({ color: "#2a2723", roughness: 0.42, metalness: 0.65 }),
+      stone: surfaceMaterial("#8f8677", { pattern: "ashlar", spacing: 0.3, joint: 0.28, scale: 0.9, tone: 0.18, bump: 0.012 * k }, { roughness: 0.88 }),
+      slab: surfaceMaterial("#cfc7b8", { scale: 1.8, tone: 0.09, bump: 0.004 * k }, { roughness: 0.82 }),
+      roof: surfaceMaterial(
+        "#4b4844",
+        { pattern: "courses", spacing: 0.24, joint: 0.45, scale: 1.1, tone: 0.2, rough: 0.3, bump: 0.02 * k },
+        { roughness: 0.62, side: THREE.DoubleSide, flatShading: true },
+      ),
+      fascia: surfaceMaterial("#d5cdbd", { scale: 1.2, tone: 0.06, bump: 0.003 * k }, { roughness: 0.8 }),
+      timber: surfaceMaterial("#7d5b3f", { pattern: "planks", spacing: 0.16, joint: 0.45, scale: 0.8, tone: 0.1, bump: 0.006 * k }, { roughness: 0.55 }),
+      furniture: surfaceMaterial("#d9d0c0", { scale: 0.35, tone: 0.12, bump: 0.003 * k }, { roughness: 0.96 }),
+      column: surfaceMaterial("#e3ddd0", { scale: 1.0, tone: 0.07, bump: 0.003 * k, aoBase: GF_LEVEL, aoStrength: 0.25 }, { roughness: 0.68 }),
+      line: new THREE.MeshBasicMaterial({ color: "#d8d4ca" }),
+      railGlass: glassMaterial("#a9c4c8", 0.18),
+    };
+  }, [detail]);
+}
+
+/** Karakter lantai per jenis ruang (hanya material; data & ID ruang tidak berubah). */
+function floorSurface(kind: Room["kind"], detail: boolean): SurfaceOptions {
+  const k = detail ? 1 : 0;
+  if (kind === "living" || kind === "bedroom") return { pattern: "planks", spacing: 0.2, joint: 0.3, scale: 0.8, tone: 0.08, bump: 0.003 * k };
+  if (kind === "bath" || kind === "outdoor") return { pattern: "grid", spacing: 0.6, joint: 0.24, scale: 1.2, tone: 0.12, bump: 0.004 * k };
+  if (kind === "circulation") return { pattern: "grid", spacing: 1.2, joint: 0.18, scale: 1.8, tone: 0.16, bump: 0.002 * k };
+  return { scale: 1.2, tone: 0.14, bump: 0.003 * k };
 }
 
 function stopEvent(e: ThreeEvent<PointerEvent | MouseEvent>) {
@@ -107,7 +115,9 @@ function RoomTiles({
   hoveredId,
   setHovered,
   onSelectRoom,
+  detail,
 }: {
+  detail: boolean;
   floor: FloorId;
   interactive: boolean;
   selectedRoomId: string | null;
@@ -120,18 +130,17 @@ function RoomTiles({
   const mats = useMemo(() => {
     const map = new Map<string, THREE.MeshStandardMaterial>();
     for (const r of rooms) {
-      map.set(
-        r.id,
-        new THREE.MeshStandardMaterial({
-          color: r.kind === "void" ? "#a68a62" : TILE_COLOR[r.kind],
-          roughness: 0.85,
-          transparent: r.kind === "void",
-          opacity: r.kind === "void" ? 0.18 : 1,
-        }),
-      );
+      const m = new THREE.MeshStandardMaterial({
+        color: r.kind === "void" ? "#a68a62" : TILE_COLOR[r.kind],
+        roughness: r.kind === "living" || r.kind === "bedroom" ? 0.55 : 0.72,
+        transparent: r.kind === "void",
+        opacity: r.kind === "void" ? 0.18 : 1,
+      });
+      map.set(r.id, r.kind === "void" ? m : applySurface(m, floorSurface(r.kind, detail)));
     }
     return map;
-  }, [rooms]);
+  }, [rooms, detail]);
+  useEffect(() => () => mats.forEach((m) => m.dispose()), [mats]);
 
   const invalidate = useThree((st) => st.invalidate);
   useEffect(() => {
@@ -141,6 +150,8 @@ function RoomTiles({
       if (r.id === selectedRoomId) m.color.copy(SELECTED);
       else if (r.id === hoveredId) m.color.copy(base).lerp(HOVER, 0.55);
       else m.color.copy(base);
+      // Sorotan tetap jelas walau tone mapping meredam warna.
+      m.emissive.copy(SELECTED).multiplyScalar(r.id === selectedRoomId ? 0.18 : 0);
       if (r.kind === "void") m.opacity = r.id === selectedRoomId ? 0.55 : r.id === hoveredId ? 0.35 : 0.18;
     }
     invalidate();
@@ -216,8 +227,9 @@ export function VillaModel({
   windowGlow,
   reducedMotion,
   interactive = true,
+  detail = true,
 }: VillaModelProps) {
-  const mats = useMaterials();
+  const mats = useMaterials(detail);
   const [hovered, setHovered] = useState<string | null>(null);
 
   const showFF = viewMode !== "GF";
@@ -245,9 +257,10 @@ export function VillaModel({
   useEffect(() => {
     // Objek Three.js bersifat imperatif; mutasi di effect (bukan saat render) adalah pola R3F yang disengaja.
     // eslint-disable-next-line react-hooks/immutability
-    mats.glass.emissiveIntensity = windowGlow;
+    mats.glass.userData.glow.value = windowGlow;
     invalidate();
   }, [mats, windowGlow, invalidate]);
+  useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
 
   // Animasi posisi grup (refs, tanpa setState per frame)
   const ffRef = useRef<THREE.Group>(null);
@@ -284,6 +297,7 @@ export function VillaModel({
           hoveredId={hovered}
           setHovered={setHovered}
           onSelectRoom={onSelectRoom}
+          detail={detail}
         />
         <FloorWalls floor="GF" cut={gfCut} mats={mats} />
         <mesh geometry={statics.stairsGF} material={mats.timber} castShadow receiveShadow />
@@ -303,6 +317,7 @@ export function VillaModel({
           hoveredId={hovered}
           setHovered={setHovered}
           onSelectRoom={onSelectRoom}
+          detail={detail}
         />
         <FloorWalls floor="FF" cut={ffCut} mats={mats} />
         <mesh geometry={statics.stairsFF} material={mats.timber} />

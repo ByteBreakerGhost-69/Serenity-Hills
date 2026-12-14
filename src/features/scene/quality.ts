@@ -60,55 +60,73 @@ export interface LightingConfig {
   hemiSky: string;
   hemiGround: string;
   hemiIntensity: number;
+  /** Warna langit prosedural (juga menjadi sumber cahaya lingkungan & pantulan). */
+  zenith: string;
+  horizon: string;
+  ground: string;
+  cloud: number;
+  skyBrightness: number;
+  environmentIntensity: number;
+  shadowStrength: number;
   fog: string;
-  background: string;
   windowGlow: number;
-  skyTurbidity: number;
-  skyRayleigh: number;
   exposure: number;
 }
 
+/** Preset artistik untuk iklim tropis — bukan simulasi matahari pada lokasi nyata (lokasi belum ditentukan). */
 export const LIGHTING: Record<LightingPreset, LightingConfig> = {
   morning: {
-    sun: [-60, 32, 50],
-    sunColor: "#ffe6c7",
-    sunIntensity: 2.4,
-    hemiSky: "#dfe8ee",
-    hemiGround: "#6b6a55",
-    hemiIntensity: 0.9,
-    fog: "#dfe3df",
-    background: "#d9e2e4",
+    sun: [-62, 34, 40],
+    sunColor: "#ffdfb8",
+    sunIntensity: 3.6,
+    hemiSky: "#cfdde8",
+    hemiGround: "#7a6e55",
+    hemiIntensity: 0.12,
+    zenith: "#6d99c6",
+    horizon: "#e9e0d0",
+    ground: "#6f6a52",
+    cloud: 0.55,
+    skyBrightness: 1.25,
+    environmentIntensity: 0.55,
+    shadowStrength: 0.92,
+    fog: "#dfdcd2",
     windowGlow: 0,
-    skyTurbidity: 6,
-    skyRayleigh: 1.2,
-    exposure: 1.0,
+    exposure: 0.95,
   },
   afternoon: {
-    sun: [45, 70, 35],
-    sunColor: "#fff6e8",
-    sunIntensity: 2.9,
-    hemiSky: "#e3edf3",
-    hemiGround: "#62674f",
-    hemiIntensity: 1.0,
-    fog: "#e2e7e6",
-    background: "#d6e2e8",
+    sun: [58, 52, 26],
+    sunColor: "#fff0da",
+    sunIntensity: 3.9,
+    hemiSky: "#d3e2f0",
+    hemiGround: "#77704f",
+    hemiIntensity: 0.12,
+    zenith: "#4f86c2",
+    horizon: "#d5e2e6",
+    ground: "#716c51",
+    cloud: 0.7,
+    skyBrightness: 1.1,
+    environmentIntensity: 0.6,
+    shadowStrength: 0.92,
+    fog: "#d4dfe0",
     windowGlow: 0,
-    skyTurbidity: 4,
-    skyRayleigh: 0.8,
-    exposure: 1.0,
+    exposure: 0.92,
   },
   evening: {
-    sun: [60, 9, 42],
-    sunColor: "#ffb27a",
-    sunIntensity: 2.0,
-    hemiSky: "#a4a6c2",
-    hemiGround: "#4a3f31",
-    hemiIntensity: 0.8,
-    fog: "#6d6a7a",
-    background: "#5b5a70",
-    windowGlow: 1.6,
-    skyTurbidity: 9,
-    skyRayleigh: 2.6,
-    exposure: 0.95,
+    sun: [60, 13, 42],
+    sunColor: "#ffbd85",
+    sunIntensity: 2.8,
+    hemiSky: "#98abd8",
+    hemiGround: "#4c4033",
+    hemiIntensity: 0.7,
+    zenith: "#3b5687",
+    horizon: "#e4b08c",
+    ground: "#3d362c",
+    cloud: 0.5,
+    skyBrightness: 1.1,
+    environmentIntensity: 0.65,
+    shadowStrength: 0.75,
+    fog: "#a89590",
+    windowGlow: 1.5,
+    exposure: 1.22,
   },
 };
