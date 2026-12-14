@@ -1,6 +1,9 @@
 import type { ContentStatus, FaqItem } from "./types";
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+// Urutan: variabel eksplisit → domain produksi Vercel (otomatis saat build) → lokal.
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || (vercelHost ? `https://${vercelHost}` : "http://localhost:3000");
 
 export const NAV_ITEMS = [
   { href: "/estate", label: "The Estate" },
