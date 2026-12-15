@@ -87,20 +87,14 @@ def windows(cat, axis, plane, out, a0, a1, z0, h, n, width, sill=True):
     for i in range(n):
         c = a0 + step * (i + 0.5)
         lo, hi = c - width / 2, c + width / 2
-        p0, p1 = plane, plane + out * 0.06
-        q0, q1 = plane - out * 0.02, plane + out * 0.1
+        p1 = plane + out * 0.06
+        # Hemat segitiga (ratusan instance): kaca + satu bingkai gelap di belakangnya, tanpa mullion/ambang.
         if axis == "x":
-            box(cat, "glass", lo, p0, z0, hi, p1, z0 + h)
-            box(cat, "frame", lo - 0.06, q0, z0 - 0.06, hi + 0.06, q1, z0)  # ambang bawah
-            box(cat, "frame", lo - 0.06, q0, z0 + h, hi + 0.06, q1, z0 + h + 0.06)
-            box(cat, "frame", c - 0.03, q0, z0, c + 0.03, q1, z0 + h)  # mullion
-            if sill:
-                box(cat, "stone", lo - 0.1, plane, z0 - 0.12, hi + 0.1, plane + out * 0.18, z0 - 0.06)
+            box(cat, "frame", lo - 0.08, plane, z0 - 0.08, hi + 0.08, plane + out * 0.03, z0 + h + 0.08)
+            box(cat, "glass", lo, plane, z0, hi, p1, z0 + h)
         else:
-            box(cat, "glass", p0, lo, z0, p1, hi, z0 + h)
-            box(cat, "frame", q0, lo - 0.06, z0 - 0.06, q1, hi + 0.06, z0)
-            box(cat, "frame", q0, lo - 0.06, z0 + h, q1, hi + 0.06, z0 + h + 0.06)
-            box(cat, "frame", q0, c - 0.03, z0, q1, c + 0.03, z0 + h)
+            box(cat, "frame", plane, lo - 0.08, z0 - 0.08, plane + out * 0.03, hi + 0.08, z0 + h + 0.08)
+            box(cat, "glass", plane, lo, z0, p1, hi, z0 + h)
 
 
 def all_sides(cat, W, D, z0, h, spacing, width):

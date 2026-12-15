@@ -44,6 +44,8 @@ function useBuildingParts() {
   }, [gltf]);
 }
 
+const BIG = new Set<DistrictCategory>(["apartment", "club", "education", "health", "worship", "retail"]);
+
 const m4 = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();
@@ -87,7 +89,8 @@ function GlbBuildings({ items, selectedDistrict, shadows }: { items: BuildingIns
     <group>
       {(Object.keys(byCat) as DistrictCategory[]).flatMap((cat) =>
         (parts[cat] ?? []).map((part, i) => (
-          <PartInstances key={`${cat}-${i}`} part={part} items={byCat[cat]!} selectedDistrict={selectedDistrict} shadows={shadows} />
+          // Hanya bangunan besar yang memberi bayangan; ratusan rumah kecil cukup menerima (hemat pass bayangan).
+          <PartInstances key={`${cat}-${i}`} part={part} items={byCat[cat]!} selectedDistrict={selectedDistrict} shadows={shadows && BIG.has(cat)} />
         )),
       )}
     </group>

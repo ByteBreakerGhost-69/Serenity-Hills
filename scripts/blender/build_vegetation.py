@@ -436,7 +436,7 @@ def build_impostor(name, res=384):
 
 atlas_a = bake_leaf_atlas("island_tree_01", "tree_a", 5)
 atlas_b = bake_leaf_atlas("island_tree_02", "tree_b", 9)
-TREE_LODS = [(900, 0.85, 0.06, 2600), (320, 1.25, 0.02, 700)]
+TREE_LODS = [(900, 0.85, 0.025, 2200), (320, 1.25, 0.0, 600)]
 build_tree("island_tree_01", "tree_a", 11, TREE_LODS, atlas_a)
 build_tree("island_tree_02", "tree_b", 23, TREE_LODS, atlas_b)
 build_tree("island_tree_02", "shrub", 31, [(700, 0.75, 0.0, 0), (240, 1.1, 0.0, 0)], atlas_b, bush=True)

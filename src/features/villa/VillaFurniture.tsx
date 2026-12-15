@@ -54,7 +54,8 @@ function PropInstances({ part, items }: { part: Part; items: FurniturePlacement[
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
   }, [items]);
-  return <instancedMesh ref={ref} args={[part.geometry, part.material, items.length]} castShadow receiveShadow />;
+  // Furnitur ada di dalam ruang beratap: hanya menerima bayangan (pass bayangan mahal untuk ratusan detail kecil).
+  return <instancedMesh ref={ref} args={[part.geometry, part.material, items.length]} receiveShadow />;
 }
 
 function FurnitureInstances({ floor }: { floor: FloorId }) {

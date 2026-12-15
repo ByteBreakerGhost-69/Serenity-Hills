@@ -29,7 +29,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 259355,
+      "sizeBytes": 260195,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -45,7 +45,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 404624,
+      "sizeBytes": 394066,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -61,7 +61,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 319875,
+      "sizeBytes": 316800,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -77,7 +77,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 295765,
+      "sizeBytes": 294038,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -93,7 +93,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 249274,
+      "sizeBytes": 249138,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -109,7 +109,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 343062,
+      "sizeBytes": 340567,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -125,7 +125,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 376239,
+      "sizeBytes": 374419,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -141,7 +141,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 382954,
+      "sizeBytes": 382704,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -157,7 +157,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 236722,
+      "sizeBytes": 237388,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -173,7 +173,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 245407,
+      "sizeBytes": 243110,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -189,7 +189,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 271961,
+      "sizeBytes": 271565,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -205,7 +205,7 @@
       "commercialUseAllowed": "yes (aset orisinal)",
       "redistributionAllowed": "yes (aset orisinal)",
       "status": "illustrative",
-      "sizeBytes": 278771,
+      "sizeBytes": 278276,
       "notes": "Visualisasi konseptual; bukan foto atau render arsitek."
     },
     {
@@ -544,7 +544,7 @@
       "commercialUseAllowed": "yes",
       "redistributionAllowed": "yes",
       "status": "illustrative",
-      "sizeBytes": 1408752,
+      "sizeBytes": 1264468,
       "notes": "Vegetasi realistis (pohon dari Poly Haven CC0; palem & semak dibuat skrip) — scripts/blender/build_vegetation.py"
     },
     {
@@ -576,7 +576,7 @@
       "commercialUseAllowed": "yes",
       "redistributionAllowed": "yes",
       "status": "illustrative",
-      "sizeBytes": 327616,
+      "sizeBytes": 185536,
       "notes": "Bangunan kawasan ilustratif (orisinal, tanpa aset eksternal) — scripts/blender/build_estate_buildings.py"
     }
   ]

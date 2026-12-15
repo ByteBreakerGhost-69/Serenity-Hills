@@ -350,6 +350,7 @@ interface Part {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
   leaf: boolean;
+  twig: boolean;
 }
 
 /** Goyangan angin halus di vertex shader daun (tinggi model satuan 0–1). */
@@ -401,7 +402,7 @@ function useVegetationParts(time: { value: number }) {
         mats.set(src, mat);
         material = mat;
       }
-      (parts[key] ??= []).push({ geometry, material, leaf });
+      (parts[key] ??= []).push({ geometry, material, leaf, twig: m[3] === "twigs" });
     }
     return parts;
   }, [gltf, time]);
@@ -468,10 +469,13 @@ function GlbTrees({
     <group>
       {grounded.length > 0 && <instancedMesh ref={contactRef} args={[contact.geo, contact.mat, grounded.length]} renderOrder={1} />}
       {Object.entries(buckets).map(([key, list]) =>
-        (parts[key] ?? []).map((part, i) => (
-          // LOD2 (bidang impostor) tidak memberi bayangan: bentuknya tipis dari arah matahari.
-          <InstancedPart key={`${key}-${i}-${list.length}`} part={part} items={list} scaleFactor={scaleFactor} castShadow={castShadow && !key.endsWith("_2")} />
-        )),
+        (parts[key] ?? [])
+          // ranting kecil hanya terlihat dari dekat: LOD1 tanpa ranting
+          .filter((part) => !(key.endsWith("_1") && part.twig))
+          .map((part, i) => (
+            // Hanya LOD0 (dekat) yang memberi bayangan; LOD1/impostor menerima saja (pass bayangan = beban ganda).
+            <InstancedPart key={`${key}-${i}-${list.length}`} part={part} items={list} scaleFactor={scaleFactor} castShadow={castShadow && key.endsWith("_0")} />
+          )),
       )}
     </group>
   );
@@ -483,7 +487,7 @@ function GlbTrees({
  */
 export function Trees({
   realistic = false,
-  lod = { near: 40, mid: 95 },
+  lod = { near: 28, mid: 70 },
   ...props
 }: {
   items: TreeInstance[];
