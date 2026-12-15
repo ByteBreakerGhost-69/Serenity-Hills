@@ -52,12 +52,12 @@ function useGroundMaterials(detail: boolean) {
   return useMemo(() => {
     const k = detail ? 1 : 0;
     return {
-      context: surfaceMaterial("#5f6b40", { pattern: "mottle", secondary: "#777a4a", scale: 3.5, tone: 0.2, bump: 0.02 * k }, { roughness: 1 }),
-      lawn: surfaceMaterial("#66773f", { pattern: "mottle", secondary: "#7d8a4c", scale: 1.6, tone: 0.2, bump: 0.02 * k }, { roughness: 1 }),
+      context: surfaceMaterial("#5f6b40", { pattern: "mottle", secondary: "#777a4a", scale: 3.5, tone: 0.2, bump: 0.02 * k, ...(detail ? { pbr: "grass" as const, pbrScale: 9, pbrStrength: 0.45, pbrNormal: 0.5 } : {}) }, { roughness: 1 }),
+      lawn: surfaceMaterial("#66773f", { pattern: "mottle", secondary: "#7d8a4c", scale: 1.6, tone: 0.15, bump: 0.02 * k, ...(detail ? { pbr: "grass" as const, pbrScale: 4, pbrStrength: 0.5, pbrNormal: 0.5 } : {}) }, { roughness: 1 }),
       road: surfaceMaterial("#4d4c49", { scale: 0.7, tone: 0.24, rough: 0.2, bump: 0.006 * k }, { roughness: 0.9 }),
       coping: surfaceMaterial("#cbc1ad", { pattern: "grid", spacing: 0.6, joint: 0.22, scale: 1.3, tone: 0.14, bump: 0.006 * k }, { roughness: 0.7 }),
       wall: surfaceMaterial("#c5bcaa", { scale: 1.5, tone: 0.1, bump: 0.006 * k, aoStrength: 0.3 }, { roughness: 0.93 }),
-      drive: surfaceMaterial("#a99f8d", { pattern: "grid", spacing: 0.5, joint: 0.26, scale: 0.8, tone: 0.18, bump: 0.008 * k }, { roughness: 0.85, side: THREE.DoubleSide }),
+      drive: surfaceMaterial("#a99f8d", { pattern: "grid", spacing: 0.5, joint: 0.26, scale: 0.8, tone: 0.12, bump: 0.008 * k, ...(detail ? { pbr: "paving" as const, pbrScale: 2, pbrStrength: 0.6, pbrNormal: 0.4 } : {}) }, { roughness: 0.85, side: THREE.DoubleSide }),
       planter: surfaceMaterial("#586b39", { pattern: "mottle", secondary: "#74824a", scale: 0.8, tone: 0.25, bump: 0.02 * k }, { roughness: 1 }),
     };
   }, [detail]);

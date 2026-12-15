@@ -12,3 +12,4 @@ playwright-report
 artifacts
 # Keluaran mentah Blender sebelum kompresi meshopt
 public/models/villa/villa-raw.glb
+public/models/villa/villa-ao-raw.png

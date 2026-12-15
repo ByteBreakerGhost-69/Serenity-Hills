@@ -79,3 +79,19 @@ The supplied villa blueprint can be displayed as a project reference image and u
 - No pretending generated imagery is an actual photograph or completed building.
 - No using a 3D model whose license does not permit the intended website use.
 - No embedding secrets or private account tokens in asset delivery URLs.
+
+## 8. Aset pihak ketiga yang dipakai (Fase 3, 2026-12-15)
+
+Semua dari Poly Haven, lisensi CC0 1.0 (tanpa kewajiban atribusi; tetap dicatat). File asli 1K disimpan tanpa diubah di `reference-assets/cc0/polyhaven/`; versi web (WebP 512–1024 px) di `public/textures/<set>/` dan HDRI di `public/hdri/`. Rincian per file ada di `project-data/asset-manifest.json`.
+
+| Set | Sumber | Dipakai untuk |
+|---|---|---|
+| plaster | white_plaster_rough_01 | dinding, kolom, trim (detail terang-gelap + normal) |
+| stone | castle_wall_slates | plinth batu |
+| roof | grey_roof_tiles | atap (proyeksi mengikuti kemiringan) |
+| timber | brown_planks_09 | pintu garasi, aksen kayu |
+| grass | aerial_grass_rock | rumput halaman & konteks |
+| paving | concrete_floor_02 | lantai teras, jalan masuk |
+| HDRI | qwantani_afternoon_puresky (1K .hdr) | cahaya lingkungan & pantulan pagi/siang |
+
+Tekstur hanya dimuat pada preset Tinggi/Seimbang. Preset Ringan tetap sepenuhnya prosedural.

@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { memo, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { contactShadowMaterial, getNoiseTexture, radialShadowTexture, surfaceMaterial } from "./materials";
 
 export interface TreeInstance {
@@ -92,14 +93,73 @@ const yAxis = new THREE.Vector3(0, 1, 0);
  * Vegetasi ter-instance: pohon kanopi, palem, dan semak.
  * Semua berbagi geometri/material — draw call minimal.
  */
-/** Normal radial agar tajuk ternaungi halus (bukan bidang-bidang datar); bentuk geometri tetap. */
-function softenNormals(g: THREE.BufferGeometry, centerY: number) {
+/** Tajuk dari beberapa gumpalan bola yang digabung: siluet tidak beraturan, normal setengah radial agar lembut. */
+function lumpyCluster(lobes: [number, number, number, number][], center: [number, number, number], seed: number, detail = 1) {
+  const parts = lobes.map(([x, y, z, r], li) => {
+    const ico = new THREE.IcosahedronGeometry(r, detail);
+    ico.deleteAttribute("normal");
+    ico.deleteAttribute("uv");
+    const g = mergeVertices(ico); // verteks bersama → tonjolan tanpa retak & normal halus
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const px = p.getX(i);
+      const py = p.getY(i);
+      const pz = p.getZ(i);
+      // tonjolan deterministik dari posisi, supaya gumpalan tidak mulus seperti bola
+      const k = 1 + 0.12 * Math.sin(px * 7.1 + seed + li) * Math.cos(pz * 6.3 - py * 4.7 + li * 1.3);
+      p.setXYZ(i, px * k + x, py * k + y, pz * k + z);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+  const g = mergeGeometries(parts)!;
   const p = g.attributes.position as THREE.BufferAttribute;
-  const n = new Float32Array(p.count * 3);
+  const n = g.attributes.normal as THREE.BufferAttribute;
   const v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) v.set(p.getX(i), p.getY(i) - centerY, p.getZ(i)).normalize().toArray(n, i * 3);
-  g.setAttribute("normal", new THREE.BufferAttribute(n, 3));
+  const w = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.set(p.getX(i) - center[0], p.getY(i) - center[1], p.getZ(i) - center[2]).normalize();
+    w.set(n.getX(i), n.getY(i), n.getZ(i)).lerp(v, 0.55).normalize();
+    n.setXYZ(i, w.x, w.y, w.z);
+  }
+  return g;
 }
+
+/** Pelepah palem: helai daun melengkung terkulai, dilipat V agar bervolume. Satuan: jari-jari ≈ 1. */
+function palmFronds(count = 10, segments = 5) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let f = 0; f < count; f++) {
+    const a = (f / count) * Math.PI * 2 + (f % 2) * 0.2;
+    const tilt = 0.15 + (f % 3) * 0.08; // sebagian pelepah lebih tegak
+    const len = 0.85 + ((f * 37) % 10) / 40;
+    const dir = new THREE.Vector2(Math.cos(a), Math.sin(a));
+    const side = new THREE.Vector2(-dir.y, dir.x);
+    const base = pos.length / 3;
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const r = t * len;
+      const y = (tilt + 0.25) * Math.sin(Math.PI * t * 0.9) * len - 0.6 * t * t * len;
+      const wdt = 0.2 * Math.pow(Math.sin(Math.PI * Math.min(t * 1.1, 1)), 0.7) * len;
+      const fold = wdt * 0.35;
+      for (const sgn of [-1, 0, 1]) {
+        pos.push(dir.x * r + side.x * wdt * sgn, y + (sgn === 0 ? fold : 0), dir.y * r + side.y * wdt * sgn);
+      }
+    }
+    for (let i = 0; i < segments; i++) {
+      const r0 = base + i * 3;
+      const r1 = r0 + 3;
+      idx.push(r0, r1, r0 + 1, r0 + 1, r1, r1 + 1, r0 + 1, r1 + 1, r0 + 2, r0 + 2, r1 + 1, r1 + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+const NEAR_M = 45;
 
 export const Trees = memo(function Trees({
   items,
@@ -114,34 +174,55 @@ export const Trees = memo(function Trees({
   scaleFactor?: number;
   contactShadows?: boolean;
 }) {
-  const canopy = useMemo(() => items.filter((t) => t.kind === "canopy"), [items]);
+  // LOD sederhana: tajuk dekat (≤ NEAR_M dari pusat scene) detail penuh + bayangan; tajuk jauh ringan tanpa bayangan.
+  const canopy = useMemo(() => items.filter((t) => t.kind === "canopy" && Math.hypot(t.x, t.z) <= NEAR_M), [items]);
+  const canopyFar = useMemo(() => items.filter((t) => t.kind === "canopy" && Math.hypot(t.x, t.z) > NEAR_M), [items]);
   const palms = useMemo(() => items.filter((t) => t.kind === "palm"), [items]);
   const shrubs = useMemo(() => items.filter((t) => t.kind === "shrub"), [items]);
 
   const geo = useMemo(() => {
-    const trunk = new THREE.CylinderGeometry(0.12, 0.2, 1, 5);
+    const trunk = new THREE.CylinderGeometry(0.1, 0.2, 1, 7);
     trunk.translate(0, 0.5, 0);
-    const crown = new THREE.IcosahedronGeometry(1, 0);
-    crown.translate(0, 0.6, 0);
-    const palmTrunk = new THREE.CylinderGeometry(0.1, 0.16, 1, 5);
+    // Tajuk: 7 gumpalan dalam ruang satuan (pusat y 0.6, jari-jari ≈ 1) — skala instance tidak berubah.
+    const crown = lumpyCluster(
+      [
+        [0, 0.75, 0, 0.62],
+        [0.5, 0.5, 0.15, 0.5],
+        [-0.45, 0.55, 0.3, 0.52],
+        [0.1, 0.45, -0.5, 0.5],
+        [0.05, 1.05, -0.05, 0.45],
+      ],
+      [0, 0.6, 0],
+      7,
+    );
+    const crownFar = lumpyCluster(
+      [
+        [0, 0.75, 0, 0.7],
+        [0.45, 0.45, 0.15, 0.55],
+        [-0.4, 0.5, 0.25, 0.55],
+        [0.05, 0.45, -0.45, 0.55],
+      ],
+      [0, 0.6, 0],
+      7,
+      0,
+    );
+    const palmTrunk = new THREE.CylinderGeometry(0.08, 0.15, 1, 7, 4);
     palmTrunk.translate(0, 0.5, 0);
-    // Kanopi palem: kerucut terbuka menghadap bawah dengan tepi terkulai.
-    const frond = new THREE.ConeGeometry(1, 0.6, 9, 2, true);
-    const fp = frond.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < fp.count; i++) {
-      const y = fp.getY(i);
-      const r = Math.hypot(fp.getX(i), fp.getZ(i));
-      fp.setY(i, y - r * r * 0.35);
-    }
-    frond.computeVertexNormals();
-    const shrub = new THREE.IcosahedronGeometry(1, 0);
-    shrub.scale(1, 0.7, 1);
-    shrub.translate(0, 0.5, 0);
-    softenNormals(crown, 0.6);
-    softenNormals(shrub, 0.5);
+    const frond = palmFronds();
+    const shrub = lumpyCluster(
+      [
+        [0, 0.45, 0, 0.62],
+        [0.45, 0.32, 0.2, 0.45],
+        [-0.42, 0.3, -0.18, 0.48],
+      ],
+      [0, 0.4, 0],
+      19,
+      0, // semak kecil & banyak: gumpalan 20 segitiga sudah cukup
+    );
+    shrub.scale(1, 0.85, 1);
     const disc = new THREE.PlaneGeometry(2, 2);
     disc.rotateX(-Math.PI / 2);
-    return { trunk, crown, palmTrunk, frond, shrub, disc };
+    return { trunk, crown, crownFar, palmTrunk, frond, shrub, disc };
   }, []);
 
   const mats = useMemo(
@@ -157,6 +238,8 @@ export const Trees = memo(function Trees({
 
   const trunkRef = useRef<THREE.InstancedMesh>(null);
   const crownRef = useRef<THREE.InstancedMesh>(null);
+  const trunkFarRef = useRef<THREE.InstancedMesh>(null);
+  const crownFarRef = useRef<THREE.InstancedMesh>(null);
   const palmTrunkRef = useRef<THREE.InstancedMesh>(null);
   const frondRef = useRef<THREE.InstancedMesh>(null);
   const shrubRef = useRef<THREE.InstancedMesh>(null);
@@ -172,9 +255,23 @@ export const Trees = memo(function Trees({
     const s = t.scale * scaleFactor;
     m.compose(pos.set(t.x, t.y ?? 0, t.z), quat.identity(), scl.set(s, s * 2.4, s));
   });
+  useInstances(trunkFarRef, canopyFar, (t, m) => {
+    const s = t.scale * scaleFactor;
+    m.compose(pos.set(t.x, t.y ?? 0, t.z), quat.identity(), scl.set(s, s * 2.4, s));
+  });
   useInstances(
     crownRef,
     canopy,
+    (t, m) => {
+      const s = t.scale * scaleFactor;
+      quat.setFromAxisAngle(yAxis, (t.x * 13.1 + t.z * 7.7) % (Math.PI * 2));
+      m.compose(pos.set(t.x, (t.y ?? 0) + s * 2.0, t.z), quat, scl.set(s * 1.7, s * 1.45, s * 1.7));
+    },
+    (t, c) => c.setHSL(0.235 + (t.hue ?? 0) * 0.07, 0.34, 0.2 + (t.hue ?? 0) * 0.08),
+  );
+  useInstances(
+    crownFarRef,
+    canopyFar,
     (t, m) => {
       const s = t.scale * scaleFactor;
       quat.setFromAxisAngle(yAxis, (t.x * 13.1 + t.z * 7.7) % (Math.PI * 2));
@@ -222,6 +319,12 @@ export const Trees = memo(function Trees({
         <>
           <instancedMesh ref={trunkRef} args={[geo.trunk, mats.trunk, canopy.length]} castShadow={castShadow} />
           <instancedMesh ref={crownRef} args={[geo.crown, mats.crown, canopy.length]} castShadow={castShadow} receiveShadow />
+        </>
+      )}
+      {canopyFar.length > 0 && (
+        <>
+          <instancedMesh ref={trunkFarRef} args={[geo.trunk, mats.trunk, canopyFar.length]} />
+          <instancedMesh ref={crownFarRef} args={[geo.crownFar, mats.crown, canopyFar.length]} receiveShadow />
         </>
       )}
       {palms.length > 0 && (

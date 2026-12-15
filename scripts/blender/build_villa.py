@@ -497,6 +497,61 @@ for (grp, part, mat), polys in sorted(POLYS.items()):
     sol.offset = -1.0
     stats["objects"] += 1
 
+# ───────── Bake ambient occlusion ke satu atlas (UV0), dipakai three.js sebagai aoMap ─────────
+AO_OUT = os.environ.get("VILLA_AO")
+if AO_OUT:
+    import math
+    AO_RES = int(os.environ.get("VILLA_AO_RES", "2048"))
+    scene = bpy.context.scene
+    objs = [o for o in scene.objects if o.type == "MESH"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.convert(target="MESH")  # terapkan bevel/solidify agar UV & bake sesuai geometri akhir
+    is_glass = lambda o: o.name.split("__")[2].replace("_box", "") in ("glass", "railglass")
+    bake_objs = [o for o in objs if not is_glass(o)]
+    for o in objs:
+        o.hide_render = is_glass(o)  # kaca tidak ikut menghalangi cahaya langit
+        while o.data.uv_layers:
+            o.data.uv_layers.remove(o.data.uv_layers[0])
+        o.data.uv_layers.new(name="AO")
+    # tanah sementara agar kaki dinding & bawah teritis menerima oklusi dari permukaan tanah
+    bpy.ops.mesh.primitive_plane_add(size=160, location=(0, 0, 0))
+    ground = bpy.context.active_object
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in bake_objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = bake_objs[0]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(margin=0.0015, rotate=True)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    img = bpy.data.images.new("villa_ao", AO_RES, AO_RES, alpha=False)
+    img.generated_color = (1, 1, 1, 1)
+    for m in {o.active_material for o in bake_objs}:
+        node = m.node_tree.nodes.new("ShaderNodeTexImage")
+        node.image = img
+        m.node_tree.nodes.active = node
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = int(os.environ.get("VILLA_AO_SAMPLES", "96"))
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("World")
+    scene.world.light_settings.distance = 3.0
+    bpy.ops.object.bake(type="AO", margin=6, margin_type="EXTEND", use_clear=False)
+    img.filepath_raw = os.path.abspath(AO_OUT)
+    img.file_format = "PNG"
+    img.save()
+    for m in {o.active_material for o in bake_objs}:
+        m.node_tree.nodes.remove(m.node_tree.nodes.active)
+    bpy.data.objects.remove(ground)
+    for o in objs:
+        o.hide_render = False
+    print(f"[build_villa] AO {AO_RES}px -> {AO_OUT}")
+
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 bpy.ops.export_scene.gltf(
     filepath=os.path.abspath(OUT),

@@ -53,6 +53,8 @@ export interface VillaModelProps {
    * Null → geometri prosedural (preset Ringan, saat memuat, dan fallback bila GLB gagal).
    */
   shell?: THREE.Object3D | null;
+  /** Atlas ambient occlusion hasil bake Blender (UV0 GLB); hanya untuk material cangkang GLB. */
+  aoMap?: THREE.Texture | null;
 }
 
 type ShellGroup = "GF" | "FF" | "ROOF";
@@ -100,32 +102,63 @@ function buildShellParts(shell: THREE.Object3D, mats: ReturnType<typeof useMater
   return { groups, upper, piers };
 }
 
-function useMaterials(detail: boolean) {
+function useMaterials(detail: boolean, aoMap: THREE.Texture | null = null) {
   return useMemo(() => {
     const k = detail ? 1 : 0; // preset ringan: tanpa relief
+    // Preset Tinggi/Seimbang: detail tekstur PBR CC0; preset Ringan: prosedural saja (tanpa unduhan tekstur).
+    const px = <T extends object>(o: T) => (detail ? o : {});
     const plaster = (color: string, aoBase: number) =>
-      surfaceMaterial(color, { scale: 2.4, tone: 0.05, rough: 0.12, bump: 0.0018 * k, aoBase, aoStrength: 0.3 }, { roughness: 0.9 });
-    return {
+      surfaceMaterial(
+        color,
+        { scale: 2.4, tone: 0.05, rough: 0.12, bump: 0.0018 * k, aoBase, aoStrength: 0.3, ...px({ pbr: "plaster" as const, pbrScale: 2.2, pbrStrength: 0.35, pbrNormal: 0.35 }) },
+        { roughness: 0.9 },
+      );
+    const set = {
       wall: plaster("#ddd5c6", GF_LEVEL),
       wallFF: plaster("#e1dacc", FF_LEVEL),
       glass: glassMaterial(),
       frame: new THREE.MeshStandardMaterial({ color: "#2a2723", roughness: 0.42, metalness: 0.65 }),
-      stone: surfaceMaterial("#8f8677", { pattern: "ashlar", spacing: 0.3, joint: 0.28, scale: 0.9, tone: 0.18, bump: 0.012 * k }, { roughness: 0.88 }),
-      slab: surfaceMaterial("#cfc7b8", { scale: 1.8, tone: 0.09, bump: 0.004 * k }, { roughness: 0.82 }),
+      stone: surfaceMaterial(
+        "#8f8677",
+        detail
+          ? { scale: 0.9, tone: 0.08, bump: 0, pbr: "stone", pbrScale: 1.4, pbrStrength: 1, pbrNormal: 1 }
+          : { pattern: "ashlar", spacing: 0.3, joint: 0.28, scale: 0.9, tone: 0.18, bump: 0 },
+        { roughness: 0.88 },
+      ),
+      slab: surfaceMaterial("#cfc7b8", { scale: 1.8, tone: 0.09, bump: 0.004 * k, ...px({ pbr: "paving" as const, pbrScale: 2.5, pbrStrength: 0.5, pbrNormal: 0.4 }) }, { roughness: 0.82 }),
       roof: surfaceMaterial(
-        "#4b4844",
-        { pattern: "courses", spacing: 0.24, joint: 0.45, scale: 1.1, tone: 0.2, rough: 0.3, bump: 0.02 * k },
+        "#3f3c39",
+        detail
+          ? { scale: 1.1, tone: 0.1, rough: 0.2, bump: 0, pbr: "roof", pbrRoof: true, pbrScale: 2.0, pbrStrength: 0.9, pbrNormal: 1 }
+          : { pattern: "courses", spacing: 0.24, joint: 0.45, scale: 1.1, tone: 0.2, rough: 0.3, bump: 0 },
         { roughness: 0.62, side: THREE.DoubleSide, flatShading: true },
       ),
       // Bingkai, pilaster, frieze, pita kanopi, dan fascia: putih terang seperti garis putih pada elevasi.
-      fascia: surfaceMaterial("#f4f1ea", { scale: 1.2, tone: 0.04, bump: 0.002 * k }, { roughness: 0.7 }),
-      timber: surfaceMaterial("#7d5b3f", { pattern: "planks", spacing: 0.16, joint: 0.45, scale: 0.8, tone: 0.1, bump: 0.006 * k }, { roughness: 0.55 }),
+      fascia: surfaceMaterial("#f4f1ea", { scale: 1.2, tone: 0.04, bump: 0.002 * k, ...px({ pbr: "plaster" as const, pbrScale: 1.6, pbrStrength: 0.35, pbrNormal: 0.35 }) }, { roughness: 0.7 }),
+      timber: surfaceMaterial(
+        "#7d5b3f",
+        detail
+          ? { scale: 0.8, tone: 0.05, bump: 0, pbr: "timber", pbrColor: true, pbrScale: 1.6, pbrStrength: 1, pbrNormal: 0.8 }
+          : { pattern: "planks", spacing: 0.16, joint: 0.45, scale: 0.8, tone: 0.1, bump: 0 },
+        { roughness: 0.55 },
+      ),
       furniture: surfaceMaterial("#d9d0c0", { scale: 0.35, tone: 0.12, bump: 0.003 * k }, { roughness: 0.96 }),
-      column: surfaceMaterial("#e3ddd0", { scale: 1.0, tone: 0.07, bump: 0.003 * k, aoBase: GF_LEVEL, aoStrength: 0.25 }, { roughness: 0.68 }),
+      column: surfaceMaterial(
+        "#e3ddd0",
+        { scale: 1.0, tone: 0.07, bump: 0.003 * k, aoBase: GF_LEVEL, aoStrength: 0.25, ...px({ pbr: "plaster" as const, pbrScale: 1.8, pbrStrength: 0.45, pbrNormal: 0.4 }) },
+        { roughness: 0.68 },
+      ),
       line: new THREE.MeshBasicMaterial({ color: "#d8d4ca" }),
       railGlass: glassMaterial("#a9c4c8", 0.18),
     };
-  }, [detail]);
+    if (aoMap) {
+      for (const m of [set.wall, set.wallFF, set.frame, set.stone, set.slab, set.roof, set.fascia, set.timber, set.column]) {
+        m.aoMap = aoMap;
+        m.aoMapIntensity = 1;
+      }
+    }
+    return set;
+  }, [detail, aoMap]);
 }
 
 /** Karakter lantai per jenis ruang (hanya material; data & ID ruang tidak berubah). */
@@ -280,9 +313,15 @@ export function VillaModel({
   interactive = true,
   detail = true,
   shell = null,
+  aoMap = null,
 }: VillaModelProps) {
   const mats = useMaterials(detail);
-  const parts = useMemo(() => (shell ? buildShellParts(shell, mats) : null), [shell, mats]);
+  // Material cangkang GLB memakai aoMap (UV0 atlas); kaca tetap material bersama agar cahaya jendela senja ikut.
+  const shellMats = useMaterials(detail, aoMap);
+  const parts = useMemo(
+    () => (shell ? buildShellParts(shell, { ...shellMats, glass: mats.glass, railGlass: mats.railGlass }) : null),
+    [shell, mats, shellMats],
+  );
   const [hovered, setHovered] = useState<string | null>(null);
 
   const showFF = viewMode !== "GF";

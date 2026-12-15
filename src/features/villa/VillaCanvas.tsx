@@ -1,11 +1,12 @@
 "use client";
 
-import { CameraControls, CameraControlsImpl, PerformanceMonitor, useGLTF } from "@react-three/drei";
+import { CameraControls, CameraControlsImpl, PerformanceMonitor, useGLTF, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { VILLA_ROOMS, getRoom } from "@/content/villa";
 import type { Room } from "@/content/types";
+import { PostFX } from "@/features/scene/PostFX";
 import { SceneLighting } from "@/features/scene/SceneLighting";
 import { LIGHTING, QUALITY_SETTINGS, type LightingPreset, type ResolvedQuality } from "@/features/scene/quality";
 import { TONE_MAPPING } from "@/features/scene/materials";
@@ -16,17 +17,26 @@ import { SceneErrorBoundary } from "@/features/scene/SceneShell";
 
 /** GLB villa dari Blender (scripts/blender/build_villa.py), dikompresi meshopt; decoder lokal (tanpa CDN). */
 export const VILLA_GLB = "/models/villa/villa.glb";
-if (typeof window !== "undefined") useGLTF.preload(VILLA_GLB, false, true);
+export const VILLA_AO = "/models/villa/villa-ao.webp";
+if (typeof window !== "undefined") {
+  useGLTF.preload(VILLA_GLB, false, true);
+  useTexture.preload(VILLA_AO);
+}
 
 function VillaFromGlb(props: ComponentProps<typeof VillaModel>) {
   const gltf = useGLTF(VILLA_GLB, false, true);
   // Clone per pemasangan: cache useGLTF dipakai bersama hero & penjelajah.
   const shell = useMemo(() => gltf.scene.clone(true), [gltf]);
+  // Atlas AO hasil bake Cycles (scripts/blender/build.sh); konvensi glTF: tanpa flipY.
+  const ao = useTexture(VILLA_AO, (t) => {
+    t.flipY = false;
+    t.colorSpace = THREE.NoColorSpace;
+  });
   // Penanda untuk skrip render/compare: GLB (bukan fallback prosedural) sudah tampil.
   useEffect(() => {
     document.documentElement.dataset.villaGlb = "ready";
   }, []);
-  return <VillaModel {...props} shell={shell} />;
+  return <VillaModel {...props} shell={shell} aoMap={ao} />;
 }
 import { FF_LEVEL, GF_LEVEL, roomCenter } from "./villa-geometry";
 
@@ -251,6 +261,8 @@ export default function VillaCanvas({
 }: VillaCanvasProps) {
   const settings = QUALITY_SETTINGS[quality];
   const [dpr, setDpr] = useState<number>(settings.dpr[1]);
+  // Saat frame rate turun, pasca-proses dimatikan lebih dulu sebelum resolusi diturunkan.
+  const [fx, setFx] = useState(true);
   const animate = state.ambient && !reducedMotion;
   const frameloop = !inView ? "never" : animate ? "always" : "demand";
 
@@ -284,7 +296,12 @@ export default function VillaCanvas({
       onCreated={() => onReady?.()}
       aria-label="Model 3D konseptual Private Villa"
     >
-      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} />
+      <PerformanceMonitor
+        onDecline={() => {
+          if (fx && quality === "high") setFx(false);
+          else setDpr((d) => Math.max(1, d - 0.5));
+        }}
+      />
       <ContextLossWatcher onLost={() => onContextLost?.()} />
       <SceneLighting
         preset={state.lighting}
@@ -292,6 +309,7 @@ export default function VillaCanvas({
         shadowMapSize={settings.shadowMapSize}
         environmentResolution={quality === "lite" ? 64 : 256}
         showSky={!ortho}
+        hdri={quality !== "lite"}
       />
       {ortho ? (
         <OrthoRig ortho={ortho} />
@@ -315,6 +333,7 @@ export default function VillaCanvas({
         <VillaLandscape animate={animate} density={settings.treeDensity} shadows={settings.shadows} detail={quality !== "lite"} lighting={state.lighting} />
       )}
       <HotspotProjector rooms={hotspotRooms} els={hotspotEls} />
+      {quality === "high" && !ortho && fx && <PostFX />}
     </Canvas>
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       {hotspotRooms.map((r) => {

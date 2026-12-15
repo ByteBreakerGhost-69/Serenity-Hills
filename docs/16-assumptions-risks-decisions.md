@@ -82,3 +82,11 @@ When uncertain, show less. A clean “Informasi ini masih dalam tahap konsep” 
 | D14 | Portico double-height memakai lebar teras depan denah (pier di x 12.4 dan 19.2, ±7.7 m), bukan ±11.5 m elevasi. | Akibat D12: garasi denah dimulai di x 19.2 sehingga pier kanan elevasi akan berada di dalam garasi. |
 | D15 | Atap tengah/portico (tampak depan) dipertahankan walau tampak samping tidak memperlihatkannya; tampak depan diprioritaskan. | Tampak depan dan samping blueprint saling bertentangan untuk atap ini. |
 | D16 | Ruang tetap dipilih lewat lantai prosedural ber-ID ruang (`RoomTiles`); GLB hanya berisi cangkang dengan kontrak nama `<GRUP>__<bagian>__<material>`. | Menjaga sinkronisasi denah 2D ↔ 3D ↔ direktori tanpa risiko; diuji di `src/__tests__/villa-glb.test.ts`. |
+
+## 9. Keputusan Fase 3 (realisme render)
+
+- **D17 Tekstur sebagai detail relatif.** Tekstur PBR CC0 tidak menggantikan warna material; shader membagi sampel dengan rata-rata tekstur (mip terkecil), sehingga palet yang disetujui (plester putih hangat, atap gelap, batu abu, kayu jati) tetap, dan tekstur hanya menambah variasi, normal, dan roughness. Proyeksi dunia per bidang dominan (geometri box tidak punya UV ulang); atap memakai proyeksi sejajar teritis.
+- **D18 HDRI dengan belahan bawah tanah.** HDRI "pure sky" biru di bawah cakrawala; belahan bawah diganti warna tanah preset (dikali 3.2 sebagai tanah tersinari matahari) agar plafon teritis tidak biru. Senja tetap memakai langit prosedural karena HDRI siang tidak cocok.
+- **D19 AO bake Blender.** Atlas AO 2048 px (Cycles CPU, ±3 menit) di UV0 GLB, dipakai sebagai `aoMap` cangkang GLB di preset Tinggi/Seimbang. N8AO (preset Tinggi) menambah oklusi layar untuk furnitur dan vegetasi.
+- **D20 Tanpa AccumulativeShadows.** Rencana awal memakai `AccumulativeShadows` di preset Tinggi, tetapi bayangan terakumulasi bersifat statis sementara lantai bisa diurai/dipotong dan preset cahaya berganti; dibatalkan. Bayangan peta + tekstur kontak tapak tetap dipakai.
+- **D21 Furnitur belum diganti.** Furnitur tetap balok proporsional; penggantian bentuk ditunda (dampak visual kecil dibanding tajuk pohon/palem yang dibuat ulang).
