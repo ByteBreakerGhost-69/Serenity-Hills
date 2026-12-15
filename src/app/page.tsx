@@ -32,7 +32,7 @@ export default function HomePage() {
       {/* ───── Hero ───── */}
       <HeroSequence>
           <div className="max-w-4xl">
-            <h1 className="display text-[3.4rem] leading-[0.95] sm:text-7xl md:text-[6.5rem]">Serenity Hills</h1>
+            <h1 data-animate="lines" className="display text-[3.4rem] leading-[0.95] sm:text-7xl md:text-[6.5rem]">Serenity Hills</h1>
             <p className="mt-6 max-w-xl text-[1.05rem] leading-relaxed text-paper/80">
               Sebuah konsep kawasan hunian tropis — villa, townhouse, dan hunian mid-rise di antara taman, danau, dan kanopi pohon.
               Jelajahi kawasannya sebelum ia berdiri.
@@ -57,7 +57,7 @@ export default function HomePage() {
       <section className="container-wide grid gap-12 py-20 md:grid-cols-12 md:py-32">
         <Reveal className="md:col-span-7">
           <p className="eyebrow measure mb-6 text-bronze-text">Gagasan</p>
-          <p className="display text-[2.2rem] leading-[1.12] sm:text-5xl md:text-[3.4rem]">
+          <p data-animate="lines" className="display text-[2.2rem] leading-[1.12] sm:text-5xl md:text-[3.4rem]">
             Rumah yang tenang dimulai dari kawasan yang dirancang dengan sabar — jalan yang teduh, air yang dekat, dan ruang
             hijau yang tidak pernah terasa jauh.
           </p>
@@ -145,7 +145,7 @@ export default function HomePage() {
         </Reveal>
         <Reveal delay={0.1} className="lg:col-span-5">
           <p className="eyebrow measure mb-4 text-bronze-text">Hunian unggulan · Villa Enclave</p>
-          <h2 className="display text-5xl md:text-6xl">{villa.name}</h2>
+          <h2 data-animate="lines" className="display text-5xl md:text-6xl">{villa.name}</h2>
           <p className="mt-5 leading-relaxed text-ink/75">{villa.summary}</p>
           <dl className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-[2px] border hairline bg-line text-center">
             {[
@@ -174,9 +174,9 @@ export default function HomePage() {
       {/* ───── Cara menjelajah ───── */}
       {/* Rute menjelajah: satu garis ukur dari kawasan sampai denah, bukan empat kartu sejajar. */}
       <section className="container-wide pb-20 md:pb-28">
-        <h2 className="display text-3xl md:text-4xl">Dari kawasan ke denah, empat langkah</h2>
+        <h2 data-animate="lines" className="display text-3xl md:text-4xl">Dari kawasan ke denah, empat langkah</h2>
         <ol className="relative mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
-          <span aria-hidden className="absolute left-0 right-0 top-[0.45rem] hidden h-px bg-ink/25 md:block" />
+          <span aria-hidden data-animate="draw" className="absolute left-0 right-0 top-[0.45rem] hidden h-px bg-ink/25 md:block" />
           {JOURNEY.map((j, i) => (
             <Reveal as="li" key={j.n} delay={i * 0.08} className="relative">
               <Link href={j.href} className="group flex h-full flex-col gap-2 border-l hairline pl-4 md:border-l-0 md:pl-0 md:pt-8">
@@ -224,7 +224,7 @@ export default function HomePage() {
         <div className="container-wide grid gap-10 pb-20 md:pb-32 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-5 lg:pb-10">
             <p className="eyebrow measure mb-4 text-bronze-text">Lanskap</p>
-            <h2 className="display text-4xl md:text-5xl">Taman yang tumbuh bersama rumah</h2>
+            <h2 data-animate="lines" className="display text-4xl md:text-5xl">Taman yang tumbuh bersama rumah</h2>
             <p className="mt-5 leading-relaxed text-ink/75">
               Setiap kavling villa dibingkai pohon peneduh, palem, dan semak berlapis. Di tingkat kawasan, koridor hijau
               menghubungkan distrik menuju taman pusat. Vegetasi dalam visualisasi bersifat ilustratif; spesies akan disesuaikan

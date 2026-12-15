@@ -120,6 +120,7 @@ export function VillaExplorer({
         {/* ─────────── Panggung 3D ─────────── */}
         <div
           ref={stageRef}
+          data-lenis-prevent={wheelActive ? "" : undefined}
           className={`relative overflow-hidden rounded-[2px] bg-ink ${stageHeight}`}
           onPointerDown={() => setWheelActive(true)}
           onPointerLeave={() => setWheelActive(false)}

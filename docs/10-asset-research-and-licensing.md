@@ -95,3 +95,14 @@ Semua dari Poly Haven, lisensi CC0 1.0 (tanpa kewajiban atribusi; tetap dicatat)
 | HDRI | qwantani_afternoon_puresky (1K .hdr) | cahaya lingkungan & pantulan pagi/siang |
 
 Tekstur hanya dimuat pada preset Tinggi/Seimbang. Preset Ringan tetap sepenuhnya prosedural.
+
+### Model 3D CC0 (revisi Fase 4, 2026-12-15)
+
+Diunduh dengan izin pemilik (±126 MB mentah, disimpan di `reference-assets/cc0/polyhaven/models/`, **tidak di-commit**). Yang masuk ke situs hanya versi yang disederhanakan & dikompres:
+
+| Dipakai | Sumber Poly Haven (CC0) | Hasil |
+|---|---|---|
+| Pohon peneduh (2 jenis) + semak | island_tree_01, island_tree_02 | `public/models/vegetation/vegetation.glb` (LOD0/1/impostor) |
+| Kursi santai, meja kopi, kursi makan, nakas, bufet, set teras, tanaman pot | modern_arm_chair_01, modern_coffee_table_01, dining_chair_02, side_table_01, modern_wooden_cabinet, outdoor_table_chair_set_01, potted_plant_02 | `public/models/furniture/furniture.glb` |
+
+Diunduh tetapi tidak dipakai (gaya tidak cocok / diganti model skrip): shrub_02, shrub_04, sofa_02, sofa_03, dining_table. Palem, sofa, tempat tidur, meja makan, kamar mandi, dapur, lemari, meja kerja, sajadah, dan semua bangunan kawasan dibuat dengan skrip Blender (aset orisinal). Pustaka animasi: GSAP 3.15 (lisensi standar tanpa biaya GSAP, termasuk SplitText/ScrollTrigger) dan Lenis 1.3 (MIT).

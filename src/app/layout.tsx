@@ -4,6 +4,9 @@ import { Cormorant_Garamond, Manrope } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MotionProvider } from "@/components/ui/MotionProvider";
+import { IntroCurtain } from "@/components/motion/IntroCurtain";
+import { PageAnimations } from "@/components/motion/PageAnimations";
+import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { SITE_URL } from "@/content/site";
 import "./globals.css";
 
@@ -52,6 +55,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a href="#konten" className="skip-link">
           Lewati ke konten
         </a>
+        <IntroCurtain />
+        <SmoothScroll />
+        <PageAnimations />
         <MotionProvider>
           <Header />
           <main id="konten" tabIndex={-1} className="outline-none">

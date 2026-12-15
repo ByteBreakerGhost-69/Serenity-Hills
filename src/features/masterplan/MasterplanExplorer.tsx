@@ -159,6 +159,7 @@ export function MasterplanExplorer({ initialDistrict, initialMode }: { initialDi
         {/* Panggung peta */}
         <div
           ref={stageRef}
+          data-lenis-prevent={wheelActive ? "" : undefined}
           className="relative aspect-[4/3] w-full overflow-hidden rounded-[2px] border hairline bg-paper max-sm:aspect-[4/5]"
           onPointerDown={() => setWheelActive(true)}
           onPointerLeave={() => setWheelActive(false)}

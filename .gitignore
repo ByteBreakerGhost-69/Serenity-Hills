@@ -13,3 +13,7 @@ artifacts
 # Keluaran mentah Blender sebelum kompresi meshopt
 public/models/villa/villa-raw.glb
 public/models/villa/villa-ao-raw.png
+reference-assets/cc0/polyhaven/models
+public/models/vegetation/raw
+public/models/furniture/raw.glb
+public/models/estate/raw.glb

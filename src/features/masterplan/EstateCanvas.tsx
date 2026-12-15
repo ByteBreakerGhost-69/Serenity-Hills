@@ -10,6 +10,7 @@ import { SceneLighting } from "@/features/scene/SceneLighting";
 import { QUALITY_SETTINGS, type LightingPreset, type ResolvedQuality } from "@/features/scene/quality";
 import { TONE_MAPPING } from "@/features/scene/materials";
 import { Trees } from "@/features/scene/Trees";
+import { EstateBuildings } from "./EstateBuildings";
 import { surfaceMaterial } from "@/features/scene/materials";
 import { useAnimatedWater, useWaterMaterial } from "@/features/scene/Water";
 import type { MasterplanLayers } from "./MasterplanSvg";
@@ -420,8 +421,14 @@ export default function EstateCanvas({
               onHover={onHover}
             />
           ))}
-        <Buildings items={buildings} selectedDistrict={selectedId} shadows={settings.shadows} />
-        <Trees items={trees} animate={animate} castShadow={false} />
+        <EstateBuildings
+          items={buildings}
+          selectedDistrict={selectedId}
+          shadows={settings.shadows}
+          realistic={quality !== "lite"}
+          fallback={<Buildings items={buildings} selectedDistrict={selectedId} shadows={settings.shadows} />}
+        />
+        <Trees items={trees} animate={animate} castShadow={false} realistic={quality !== "lite"} lod={{ near: 0, mid: 0 }} />
         <LabelProjector els={labelEls} selectedId={selectedId} />
       </Canvas>
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>

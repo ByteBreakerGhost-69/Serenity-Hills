@@ -3,6 +3,7 @@
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { VillaFurniture } from "./VillaFurniture";
 import type { FloorId, Room } from "@/content/types";
 import { VILLA_ROOMS } from "@/content/villa";
 import { activeFloorFor, type ViewMode } from "./explorer-state";
@@ -420,7 +421,7 @@ export function VillaModel({
             <mesh geometry={statics.facade.columns} material={mats.column} castShadow visible={viewMode === "whole"} />
           </>
         )}
-        <mesh geometry={statics.furnGF} material={mats.furniture} castShadow receiveShadow />
+        <VillaFurniture floor="GF" realistic={detail} fallback={<mesh geometry={statics.furnGF} material={mats.furniture} castShadow receiveShadow />} />
         <mesh geometry={statics.parking} material={mats.line} />
       </group>
 
@@ -453,7 +454,7 @@ export function VillaModel({
             <mesh geometry={statics.facade.railTop} material={mats.frame} />
           </>
         )}
-        <mesh geometry={statics.furnFF} material={mats.furniture} castShadow receiveShadow />
+        <VillaFurniture floor="FF" realistic={detail} fallback={<mesh geometry={statics.furnFF} material={mats.furniture} castShadow receiveShadow />} />
       </group>
 
       {/* Atap */}
