@@ -7,3 +7,6 @@ out
 next-env.d.ts
 test-results
 playwright-report
+
+# Keluaran perbandingan elevasi (scripts/compare-elevation.mjs)
+artifacts

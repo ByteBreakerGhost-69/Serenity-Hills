@@ -16,6 +16,7 @@ export function SceneLighting({
   sunDistanceScale = 1,
   fogRange = [110, 420],
   environmentResolution = 256,
+  showSky = true,
 }: {
   preset: LightingPreset;
   shadows: boolean;
@@ -24,6 +25,8 @@ export function SceneLighting({
   sunDistanceScale?: number;
   fogRange?: [number, number];
   environmentResolution?: number;
+  /** false untuk render elevasi ortografis (latar polos). */
+  showSky?: boolean;
 }) {
   const cfg = LIGHTING[preset];
   const { gl, scene, invalidate } = useThree();
@@ -41,7 +44,7 @@ export function SceneLighting({
 
   return (
     <>
-      <SkyDome config={cfg} below={cfg.fog} />
+      {showSky && <SkyDome config={cfg} below={cfg.fog} />}
       <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiIntensity]} />
       <directionalLight
         position={sunPos}

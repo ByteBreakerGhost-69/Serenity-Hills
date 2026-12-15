@@ -2,7 +2,7 @@
 
 import { CameraControls, CameraControlsImpl, PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { VILLA_ROOMS, getRoom } from "@/content/villa";
 import type { Room } from "@/content/types";
@@ -143,6 +143,33 @@ function CameraRig({
 }
 
 /** Batasi titik target kamera agar villa tidak "hilang". */
+export interface OrthoView {
+  /** front = dari depan (+z); side = dari kiri (−x), depan villa tampil di kanan. */
+  view: "front" | "side";
+  /** Lebar dunia (meter) yang memenuhi lebar viewport. */
+  worldWidth: number;
+  /** Ketinggian (meter) yang ditempatkan di tengah vertikal viewport. */
+  centerY: number;
+}
+
+/** Kamera ortografis untuk membandingkan model dengan tampak blueprint (rute /capture). */
+function OrthoRig({ ortho }: { ortho: OrthoView }) {
+  const { camera, size, scene, invalidate } = useThree();
+  useLayoutEffect(() => {
+    /* eslint-disable react-hooks/immutability -- kamera & scene R3F dimutasi imperatif */
+    if (ortho.view === "front") camera.position.set(0, ortho.centerY, 80);
+    else camera.position.set(-80, ortho.centerY, 0);
+    camera.lookAt(0, ortho.centerY, 0);
+    camera.zoom = size.width / ortho.worldWidth;
+    camera.updateProjectionMatrix();
+    scene.background = new THREE.Color("#e7e4dc");
+    scene.fog = null;
+    /* eslint-enable react-hooks/immutability */
+    invalidate();
+  }, [camera, size.width, scene, ortho, invalidate]);
+  return null;
+}
+
 function TargetBounds() {
   const controls = useThree((s) => s.controls) as unknown as CameraControls | null;
   useEffect(() => {
@@ -183,6 +210,10 @@ export interface VillaCanvasProps {
   /** Pose kamera tetap (dipakai rute capture render). */
   pose?: Pose;
   preserveDrawingBuffer?: boolean;
+  /** Render elevasi ortografis (hanya rute capture). */
+  ortho?: OrthoView;
+  /** Tampilkan lanskap (tanah, pohon, kolam). */
+  landscape?: boolean;
 }
 
 export default function VillaCanvas({
@@ -199,6 +230,8 @@ export default function VillaCanvas({
   wheelActive = false,
   pose,
   preserveDrawingBuffer = false,
+  ortho,
+  landscape = true,
 }: VillaCanvasProps) {
   const settings = QUALITY_SETTINGS[quality];
   const [dpr, setDpr] = useState<number>(settings.dpr[1]);
@@ -219,15 +252,28 @@ export default function VillaCanvas({
       dpr={[settings.dpr[0], Math.min(dpr, settings.dpr[1])]}
       frameloop={frameloop}
       gl={{ antialias: settings.antialias, powerPreference: "high-performance", preserveDrawingBuffer, toneMapping: TONE_MAPPING }}
-      camera={{ position: [34, 26, 42], fov: 38, near: 0.5, far: 2000 }}
+      orthographic={!!ortho}
+      camera={ortho ? { position: [0, 0, 80], zoom: 1, near: 0.1, far: 500 } : { position: [34, 26, 42], fov: 38, near: 0.5, far: 2000 }}
       onCreated={() => onReady?.()}
       aria-label="Model 3D konseptual Private Villa"
     >
       <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} />
       <ContextLossWatcher onLost={() => onContextLost?.()} />
-      <SceneLighting preset={state.lighting} shadows={settings.shadows} shadowMapSize={settings.shadowMapSize} environmentResolution={quality === "lite" ? 64 : 256} />
-      <CameraRig state={state} reducedMotion={reducedMotion} apiRef={apiRef} mode={mode} wheelActive={wheelActive} drift={animate} pose={pose} />
-      <TargetBounds />
+      <SceneLighting
+        preset={state.lighting}
+        shadows={settings.shadows}
+        shadowMapSize={settings.shadowMapSize}
+        environmentResolution={quality === "lite" ? 64 : 256}
+        showSky={!ortho}
+      />
+      {ortho ? (
+        <OrthoRig ortho={ortho} />
+      ) : (
+        <>
+          <CameraRig state={state} reducedMotion={reducedMotion} apiRef={apiRef} mode={mode} wheelActive={wheelActive} drift={animate} pose={pose} />
+          <TargetBounds />
+        </>
+      )}
       <VillaModel
         viewMode={state.viewMode}
         cutaway={state.cutaway}
@@ -239,7 +285,9 @@ export default function VillaCanvas({
         reducedMotion={reducedMotion}
         interactive={mode === "explorer"}
       />
-      <VillaLandscape animate={animate} density={settings.treeDensity} shadows={settings.shadows} detail={quality !== "lite"} lighting={state.lighting} />
+      {landscape && (
+        <VillaLandscape animate={animate} density={settings.treeDensity} shadows={settings.shadows} detail={quality !== "lite"} lighting={state.lighting} />
+      )}
       <HotspotProjector rooms={hotspotRooms} els={hotspotEls} />
     </Canvas>
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
