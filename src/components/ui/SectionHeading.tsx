@@ -22,7 +22,7 @@ export function SectionHeading({
       {eyebrow && (
         <p className={`eyebrow measure mb-4 ${tone === "dark" ? "text-limestone" : "text-bronze-text"}`}>{eyebrow}</p>
       )}
-      <Tag className={`display text-[2.4rem] sm:text-5xl md:text-[3.6rem] ${tone === "dark" ? "text-paper" : "text-ink"}`}>
+      <Tag data-animate="lines" className={`display text-[2.4rem] sm:text-5xl md:text-[3.6rem] ${tone === "dark" ? "text-paper" : "text-ink"}`}>
         {title}
       </Tag>
       {intro && (

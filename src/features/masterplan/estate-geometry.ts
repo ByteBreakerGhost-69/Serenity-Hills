@@ -103,6 +103,8 @@ export interface BuildingInstance {
   color: string;
   roof: boolean;
   districtId: string;
+  /** Jenis bangunan (model ilustratif di public/models/estate/buildings.glb). */
+  category: DistrictCategory;
   dome?: boolean;
 }
 
@@ -148,6 +150,7 @@ export function buildEstateInstances(density: number) {
           color: rule.color,
           roof: rule.roof,
           districtId: d.id,
+          category: d.category,
         });
         if (d.category === "villa" && rand() < 0.9 * density) {
           trees.push({ x: x + (rand() - 0.5) * 20, z: z + 12 + rand() * 4, kind: rand() > 0.8 ? "palm" : "canopy", scale: 3 + rand() * 1.5, hue: rand() });
@@ -156,7 +159,7 @@ export function buildEstateInstances(density: number) {
     }
     if (d.category === "worship") {
       const [x, z] = toWorld(d.labelAt);
-      buildings.push({ x, z: z + 12, w: 22, d: 22, h: 10, rot: 0, color: "#efe6cf", roof: false, districtId: d.id, dome: true });
+      buildings.push({ x, z: z + 12, w: 22, d: 22, h: 10, rot: 0, color: "#efe6cf", roof: false, districtId: d.id, category: "worship", dome: true });
     }
     if (d.category === "green") {
       scatterIn(d, 16, (p) => {

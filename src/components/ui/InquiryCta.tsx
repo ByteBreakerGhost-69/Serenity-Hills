@@ -8,7 +8,7 @@ export function InquiryCta({ interest }: { interest?: ResidenceCategory | "gener
       <div className="container-wide relative grid gap-8 py-20 md:grid-cols-12 md:items-end md:py-28">
         <div className="md:col-span-8">
           <p className="eyebrow measure mb-4 text-limestone">Daftar minat</p>
-          <h2 className="display text-[2.6rem] sm:text-5xl md:text-6xl">Ingin mengikuti perkembangan Serenity Hills?</h2>
+          <h2 data-animate="lines" className="display text-[2.6rem] sm:text-5xl md:text-6xl">Ingin mengikuti perkembangan Serenity Hills?</h2>
           <p className="mt-5 max-w-xl leading-relaxed text-paper/75">
             Sampaikan minat Anda. Formulir saat ini berjalan dalam mode demo dan belum terhubung ke tim proyek.
           </p>

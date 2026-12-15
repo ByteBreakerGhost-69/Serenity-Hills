@@ -153,7 +153,7 @@ export function VillaLandscape({
       <mesh rotation-x={-Math.PI / 2} position={[wx(pool.x + pool.w / 2), 0.22, wz(pool.z + pool.d / 2)]} material={water}>
         <planeGeometry args={[pool.w, pool.d]} />
       </mesh>
-      <Trees items={trees} animate={animate} castShadow={shadows} contactShadows />
+      <Trees items={trees} animate={animate} castShadow={shadows} contactShadows realistic={detail} />
     </group>
   );
 }

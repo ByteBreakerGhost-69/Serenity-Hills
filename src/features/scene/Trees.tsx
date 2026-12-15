@@ -1,7 +1,10 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { memo, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { useGLTF } from "@react-three/drei";
+import { SceneErrorBoundary } from "./SceneShell";
+import { bakedGeometry, glbMeshes } from "./glb-utils";
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { contactShadowMaterial, getNoiseTexture, radialShadowTexture, surfaceMaterial } from "./materials";
@@ -161,7 +164,7 @@ function palmFronds(count = 10, segments = 5) {
 
 const NEAR_M = 45;
 
-export const Trees = memo(function Trees({
+export const ProceduralTrees = memo(function ProceduralTrees({
   items,
   animate,
   castShadow = true,
@@ -337,3 +340,174 @@ export const Trees = memo(function Trees({
     </group>
   );
 });
+
+/* ───────── Vegetasi realistis dari GLB (scripts/blender/build_vegetation.py) ───────── */
+
+export const VEGETATION_GLB = "/models/vegetation/vegetation.glb";
+
+type Species = "tree_a" | "tree_b" | "palm" | "shrub";
+interface Part {
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+  leaf: boolean;
+}
+
+/** Goyangan angin halus di vertex shader daun (tinggi model satuan 0–1). */
+function addWind(mat: THREE.MeshStandardMaterial, strength: number, time: { value: number }) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = time;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uTime;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  float wPhase = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23;
+#else
+  float wPhase = 0.0;
+#endif
+  float wH = max(position.y - 0.25, 0.0);
+  transformed.x += (sin(uTime * 1.1 + wPhase) * 0.6 + sin(uTime * 2.7 + wPhase * 1.7 + position.z * 9.0) * 0.25) * ${strength.toFixed(3)} * wH;
+  transformed.z += cos(uTime * 0.9 + wPhase) * ${(strength * 0.6).toFixed(3)} * wH;`,
+      );
+  };
+  mat.customProgramCacheKey = () => `veg-wind-${strength}`;
+}
+
+function useVegetationParts(time: { value: number }) {
+  const gltf = useGLTF(VEGETATION_GLB, false, true);
+  return useMemo(() => {
+    const parts: Record<string, Part[]> = {};
+    const mats = new Map<THREE.Material, THREE.Material>();
+    for (const mesh of glbMeshes(gltf.scenes)) {
+      const m = /^(tree_a|tree_b|palm|shrub)_lod(\d)_(\w+)$/.exec(mesh.name);
+      if (!m) continue;
+      const key = `${m[1]}_${m[2]}`;
+      const geometry = bakedGeometry(mesh);
+      const leaf = m[3] !== "bark";
+      const src = mesh.material as THREE.MeshStandardMaterial;
+      let material = mats.get(src);
+      if (!material) {
+        const mat = src.clone();
+        // impostor (LOD2) sudah membawa bayangan hasil render; diterangkan agar tidak tampak gelap dua kali
+        if (m[2] === "2") (mat as THREE.MeshStandardMaterial).color.setScalar(1.55);
+        if (leaf) {
+          mat.transparent = false;
+          mat.alphaTest = 0.5;
+          mat.side = THREE.DoubleSide;
+          mat.depthWrite = true;
+          addWind(mat, m[1] === "palm" ? 0.05 : m[1] === "shrub" ? 0.02 : 0.03, time);
+        }
+        mats.set(src, mat);
+        material = mat;
+      }
+      (parts[key] ??= []).push({ geometry, material, leaf });
+    }
+    return parts;
+  }, [gltf, time]);
+}
+
+const SPECIES_HEIGHT: Record<Species, number> = { tree_a: 3.8, tree_b: 3.4, palm: 7, shrub: 1.5 };
+
+function speciesOf(t: TreeInstance): Species {
+  if (t.kind === "palm") return "palm";
+  if (t.kind === "shrub") return "shrub";
+  return Math.abs(Math.round(t.x * 7.3 + t.z * 3.1)) % 2 === 0 ? "tree_a" : "tree_b";
+}
+
+function InstancedPart({ part, items, scaleFactor, castShadow }: { part: Part; items: TreeInstance[]; scaleFactor: number; castShadow: boolean }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useInstances(ref, items, (t, m) => {
+    const sp = speciesOf(t);
+    const h = t.scale * scaleFactor * SPECIES_HEIGHT[sp];
+    const w = sp === "shrub" ? h * 0.75 : h;
+    quat.setFromAxisAngle(yAxis, (t.x * 13.1 + t.z * 7.7) % (Math.PI * 2));
+    m.compose(pos.set(t.x, t.y ?? 0, t.z), quat, scl.set(w, h, w));
+  });
+  return <instancedMesh ref={ref} args={[part.geometry, part.material, items.length]} castShadow={castShadow} receiveShadow />;
+}
+
+function GlbTrees({
+  items,
+  animate,
+  castShadow,
+  scaleFactor,
+  contactShadows,
+  lod,
+}: {
+  items: TreeInstance[];
+  animate: boolean;
+  castShadow: boolean;
+  scaleFactor: number;
+  contactShadows: boolean;
+  lod: { near: number; mid: number };
+}) {
+  const time = useMemo(() => ({ value: 0 }), []);
+  const parts = useVegetationParts(time);
+  const buckets = useMemo(() => {
+    const b: Record<string, TreeInstance[]> = {};
+    for (const t of items) {
+      const d = Math.hypot(t.x, t.z);
+      const level = d <= lod.near ? 0 : d <= lod.mid ? 1 : 2;
+      (b[`${speciesOf(t)}_${level}`] ??= []).push(t);
+    }
+    return b;
+  }, [items, lod.near, lod.mid]);
+  const contact = useMemo(() => ({ geo: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), mat: contactShadowMaterial(radialShadowTexture(), 0.45) }), []);
+  const contactRef = useRef<THREE.InstancedMesh>(null);
+  const grounded = useMemo(() => (contactShadows ? items : []), [items, contactShadows]);
+  useInstances(contactRef, grounded, (t, m) => {
+    const r = t.scale * scaleFactor * (t.kind === "shrub" ? 1.5 : t.kind === "palm" ? 1.6 : 2.3);
+    m.compose(pos.set(t.x, (t.y ?? 0) + 0.02, t.z), quat.identity(), scl.set(r, 1, r));
+  });
+  useFrame((state) => {
+    // eslint-disable-next-line react-hooks/immutability -- uniform shader angin diperbarui imperatif tiap frame
+    if (animate) time.value = state.clock.elapsedTime;
+  });
+  return (
+    <group>
+      {grounded.length > 0 && <instancedMesh ref={contactRef} args={[contact.geo, contact.mat, grounded.length]} renderOrder={1} />}
+      {Object.entries(buckets).map(([key, list]) =>
+        (parts[key] ?? []).map((part, i) => (
+          // LOD2 (bidang impostor) tidak memberi bayangan: bentuknya tipis dari arah matahari.
+          <InstancedPart key={`${key}-${i}-${list.length}`} part={part} items={list} scaleFactor={scaleFactor} castShadow={castShadow && !key.endsWith("_2")} />
+        )),
+      )}
+    </group>
+  );
+}
+
+/**
+ * Vegetasi: model realistis (pohon CC0 Poly Haven + palem/semak Blender, LOD 0/1/2) bila `realistic`,
+ * selain itu (preset Ringan, saat memuat, atau bila GLB gagal) versi prosedural ringan.
+ */
+export function Trees({
+  realistic = false,
+  lod = { near: 40, mid: 95 },
+  ...props
+}: {
+  items: TreeInstance[];
+  animate: boolean;
+  castShadow?: boolean;
+  scaleFactor?: number;
+  contactShadows?: boolean;
+  realistic?: boolean;
+  lod?: { near: number; mid: number };
+}) {
+  const fallback = <ProceduralTrees {...props} />;
+  if (!realistic) return fallback;
+  return (
+    <SceneErrorBoundary fallback={() => fallback}>
+      <Suspense fallback={fallback}>
+        <GlbTrees
+          items={props.items}
+          animate={props.animate}
+          castShadow={props.castShadow ?? true}
+          scaleFactor={props.scaleFactor ?? 1}
+          contactShadows={props.contactShadows ?? false}
+          lod={lod}
+        />
+      </Suspense>
+    </SceneErrorBoundary>
+  );
+}

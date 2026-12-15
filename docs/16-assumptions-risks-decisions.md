@@ -90,3 +90,10 @@ When uncertain, show less. A clean “Informasi ini masih dalam tahap konsep” 
 - **D19 AO bake Blender.** Atlas AO 2048 px (Cycles CPU, ±3 menit) di UV0 GLB, dipakai sebagai `aoMap` cangkang GLB di preset Tinggi/Seimbang. N8AO (preset Tinggi) menambah oklusi layar untuk furnitur dan vegetasi.
 - **D20 Tanpa AccumulativeShadows.** Rencana awal memakai `AccumulativeShadows` di preset Tinggi, tetapi bayangan terakumulasi bersifat statis sementara lantai bisa diurai/dipotong dan preset cahaya berganti; dibatalkan. Bayangan peta + tekstur kontak tapak tetap dipakai.
 - **D21 Furnitur belum diganti.** Furnitur tetap balok proporsional; penggantian bentuk ditunda (dampak visual kecil dibanding tajuk pohon/palem yang dibuat ulang).
+
+## 10. Keputusan revisi Fase 4 (2026-12-15)
+
+- **D22 GSAP + Lenis** (disetujui pemilik, menggantikan "Motion saja"): Lenis smooth scroll digerakkan ticker GSAP; SplitText untuk judul per baris, ScrollTrigger untuk singkapan gambar & garis rute; pembuka merek sekali per sesi (≤1,4 dtk, bisa dilewati). Motion tetap untuk hero bergulir, parallax, transisi komponen. Semua mati pada reduced motion. Kanvas 3D yang sedang memakai roda mouse dikecualikan dari Lenis (`data-lenis-prevent`).
+- **D23 Vegetasi realistis**: pohon dari pindaian CC0 (1–1,6 juta segitiga) diubah menjadi batang/ranting asli yang disederhanakan + kartu rombolan daun (tekstur dirender dari daun asli). LOD0 ≤ 40 m, LOD1 ≤ 95 m, di luar itu impostor 3 bidang; kawasan memakai impostor. Palem dimodelkan prosedural (tidak ada palem CC0 di Poly Haven).
+- **D24 Furnitur**: penempatan dibaca dari persegi ruang (`furniture-layout.ts`), ilustratif — bukan rencana interior.
+- **D25 Bangunan kawasan**: 9 tipe ilustratif (villa kawasan, townhouse 3 unit, mid-rise 10 lantai, retail, clubhouse, sekolah, klinik, hunian staf, tempat ibadah berkubah) dalam bahasa arsitektur Private Villa; ukuran mengikuti `BUILDING_RULES`. Tidak ada blueprint untuk tipe ini — tetap berstatus ilustratif. Preset Ringan memakai massing balok.
