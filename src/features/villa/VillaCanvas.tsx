@@ -4,6 +4,7 @@ import { CameraControls, CameraControlsImpl, PerformanceMonitor, useGLTF, useTex
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MutableRefObject } from "react";
 import * as THREE from "three";
+import type { MotionValue } from "motion/react";
 import { VILLA_ROOMS, getRoom } from "@/content/villa";
 import type { Room } from "@/content/types";
 import { PostFX } from "@/features/scene/PostFX";
@@ -81,6 +82,29 @@ function floorPose(mode: ViewMode): Pose {
   return PRESETS.iso;
 }
 
+/** Titik kamera hero: pembuka → tampak depan → portico → balkon (koordinat dunia, meter). */
+const HERO_KEYS: { at: number; pose: Pose }[] = [
+  { at: 0.04, pose: [36, 9, 60, -11, 5, 0] },
+  { at: 0.36, pose: [4, 6.5, 50, 0.5, 5.2, 8] },
+  { at: 0.63, pose: [2, 3.6, 33, 1.2, 4.8, 12] },
+  { at: 0.9, pose: [-15, 7.8, 27, -6, 5.6, 10] },
+];
+
+function heroPoseAt(p: number): Pose {
+  const keys = HERO_KEYS;
+  if (p <= keys[0].at) return keys[0].pose;
+  for (let i = 0; i < keys.length - 1; i++) {
+    const a = keys[i];
+    const b = keys[i + 1];
+    if (p <= b.at) {
+      const t = (p - a.at) / (b.at - a.at);
+      const e = t * t * (3 - 2 * t);
+      return a.pose.map((v, j) => v + (b.pose[j] - v) * e) as Pose;
+    }
+  }
+  return keys[keys.length - 1].pose;
+}
+
 function CameraRig({
   state,
   reducedMotion,
@@ -89,7 +113,9 @@ function CameraRig({
   wheelActive,
   drift,
   pose: poseOverride,
+  scrollProgress,
 }: {
+  scrollProgress?: MotionValue<number>;
   drift: boolean;
   pose?: Pose;
   state: Pick<ExplorerState, "cameraRequest" | "viewMode" | "selectedRoomId">;
@@ -146,10 +172,28 @@ function CameraRig({
     c.mouseButtons.wheel = wheelActive ? CameraControlsImpl.ACTION.DOLLY : CameraControlsImpl.ACTION.NONE;
   }, [wheelActive]);
 
-  // Drift sinematik pelan untuk hero (dimatikan saat reduced motion / jeda).
+  // Hero bergulir: setiap perubahan scroll meminta frame baru (frameloop "demand" saat drift dijeda).
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => scrollProgress?.on("change", () => invalidate()), [scrollProgress, invalidate]);
+  const lastP = useRef(0);
+
+  // Drift sinematik pelan untuk hero (dimatikan saat reduced motion / jeda) + kamera mengikuti scroll.
   useFrame((_, delta) => {
-    if (mode !== "hero" || reducedMotion || !drift) return;
-    controls.current?.rotate(delta * 0.035, 0, false);
+    if (mode !== "hero") return;
+    const c = controls.current;
+    if (!c) return;
+    const p = reducedMotion ? 0 : (scrollProgress?.get() ?? 0);
+    if (p > 0.01 || lastP.current > 0.01) {
+      if (Math.abs(p - lastP.current) > 1e-4) {
+        lastP.current = p;
+        const [px, py, pz, tx, ty, tz] = heroPoseAt(p);
+        const k = aspect < 0.8 ? 1.6 : aspect < 1.3 ? 1.25 : 1;
+        void c.setLookAt(tx + (px - tx) * k, ty + (py - ty) * k, tz + (pz - tz) * k, tx, ty, tz, true);
+      }
+      if (p > 0.01) return;
+    }
+    if (reducedMotion || !drift) return;
+    c.rotate(delta * 0.035, 0, false);
   });
 
   return (
@@ -221,12 +265,14 @@ function ContextLossWatcher({ onLost }: { onLost: () => void }) {
 
 export interface VillaCanvasProps {
   state: Pick<ExplorerState, "viewMode" | "cutaway" | "exploded" | "hotspots" | "selectedRoomId" | "cameraRequest" | "ambient"> & {
+    hoveredRoomId?: string | null;
     lighting: LightingPreset;
   };
   quality: ResolvedQuality;
   reducedMotion: boolean;
   inView: boolean;
   onSelectRoom?: (id: string) => void;
+  onHoverRoom?: (id: string | null) => void;
   onReady?: () => void;
   onContextLost?: () => void;
   apiRef?: MutableRefObject<CameraApi | null>;
@@ -235,6 +281,8 @@ export interface VillaCanvasProps {
   wheelActive?: boolean;
   /** Pose kamera tetap (dipakai rute capture render). */
   pose?: Pose;
+  /** Hero: progres scroll 0–1 yang menggerakkan kamera lewat HERO_KEYS. */
+  scrollProgress?: MotionValue<number>;
   preserveDrawingBuffer?: boolean;
   /** Render elevasi ortografis (hanya rute capture). */
   ortho?: OrthoView;
@@ -248,6 +296,7 @@ export default function VillaCanvas({
   reducedMotion,
   inView,
   onSelectRoom,
+  onHoverRoom,
   onReady,
   onContextLost,
   apiRef,
@@ -255,6 +304,7 @@ export default function VillaCanvas({
   className,
   wheelActive = false,
   pose,
+  scrollProgress,
   preserveDrawingBuffer = false,
   ortho,
   landscape = true,
@@ -276,6 +326,8 @@ export default function VillaCanvas({
     cutaway: state.cutaway,
     exploded: state.exploded,
     selectedRoomId: state.selectedRoomId,
+    hoveredRoomId: state.hoveredRoomId ?? null,
+    onHoverRoom,
     onSelectRoom,
     windowGlow: LIGHTING[state.lighting].windowGlow,
     detail: quality !== "lite",
@@ -315,7 +367,7 @@ export default function VillaCanvas({
         <OrthoRig ortho={ortho} />
       ) : (
         <>
-          <CameraRig state={state} reducedMotion={reducedMotion} apiRef={apiRef} mode={mode} wheelActive={wheelActive} drift={animate} pose={pose} />
+          <CameraRig state={state} reducedMotion={reducedMotion} apiRef={apiRef} mode={mode} wheelActive={wheelActive} drift={animate} pose={pose} scrollProgress={scrollProgress} />
           <TargetBounds />
         </>
       )}

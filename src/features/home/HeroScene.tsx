@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotion, type MotionValue } from "motion/react";
 import { Pause, Play } from "lucide-react";
 import { useInView, useWebGLSupport } from "@/features/scene/SceneShell";
 import { resolveQuality } from "@/features/scene/quality";
@@ -24,7 +24,7 @@ const HERO_STATE = {
  * Hero sinematik: poster render tampil lebih dulu (LCP), lalu scene 3D villa dimuat saat browser idle.
  * Drift kamera dapat dijeda dan mati otomatis pada reduced motion / koneksi hemat data.
  */
-export function HeroScene() {
+export function HeroScene({ progress }: { progress?: MotionValue<number> } = {}) {
   const reduced = !!useReducedMotion();
   const webgl = useWebGLSupport();
   const [load, setLoad] = useState(false);
@@ -64,6 +64,7 @@ export function HeroScene() {
           reducedMotion={reduced}
           inView={inView}
           onReady={() => window.setTimeout(() => setReady(true), 400)}
+          scrollProgress={progress}
         />
       )}
       {/* Overlay kontras untuk teks */}

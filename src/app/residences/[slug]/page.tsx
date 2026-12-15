@@ -148,7 +148,7 @@ export default async function ResidencePage({
           <div className="container-wide">
             <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
               <SectionHeading
-                eyebrow="Architecture · 3D & denah"
+                eyebrow="Arsitektur · 3D & denah"
                 title="Masuki rumah, lantai demi lantai"
                 intro="Putar model, pilih Lantai 1 atau Lantai 2, lalu klik sebuah ruang. Ruang yang sama disorot pada denah 2D di bawahnya."
               />

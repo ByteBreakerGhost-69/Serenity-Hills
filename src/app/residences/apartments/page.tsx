@@ -16,7 +16,7 @@ export default function CategoryPage() {
   return (
     <>
       <PageIntro
-        eyebrow="Residences"
+        eyebrow="Hunian"
         title={meta.plural}
         crumbs={[{ href: "/", label: "Beranda" }, { href: "/residences", label: "Residences" }, { label: meta.plural }]}
         intro={<p>{meta.intro}</p>}

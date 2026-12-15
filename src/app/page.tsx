@@ -4,13 +4,14 @@ import { AMENITIES, AMENITY_CATEGORY_LABEL, DISTRICTS, ESTATE } from "@/content/
 import { RESIDENCES } from "@/content/residences";
 import { GALLERY } from "@/content/gallery";
 import { LinkButton } from "@/components/ui/Button";
-import { StatusChip } from "@/components/ui/StatusChip";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Figure } from "@/components/ui/Figure";
+import { ParallaxFigure } from "@/components/ui/ParallaxFigure";
+import { CountUp } from "@/components/ui/CountUp";
 import { Reveal } from "@/components/ui/Reveal";
 import { InquiryCta } from "@/components/ui/InquiryCta";
 import { LandUseBar } from "@/components/ui/LandUseBar";
-import { HeroScene } from "@/features/home/HeroScene";
+import { HeroSequence } from "@/features/home/HeroSequence";
 import { formatMeasurement } from "@/lib/format";
 
 const img = (id: string) => GALLERY.find((g) => g.id === id)!.image;
@@ -29,15 +30,9 @@ export default function HomePage() {
   return (
     <>
       {/* ───── Hero ───── */}
-      <section className="on-dark relative flex min-h-[100svh] items-end overflow-hidden bg-ink text-paper">
-        <HeroScene />
-        <div className="container-wide relative z-10 pb-16 pt-32 md:pb-24">
+      <HeroSequence>
           <div className="max-w-4xl">
-            <StatusChip status="concept" label="Konsep pengembangan" tone="dark" className="bg-ink/40 backdrop-blur-sm" />
-            <h1 className="display mt-6 text-[3.4rem] leading-[0.95] sm:text-7xl md:text-[6.5rem]">
-              Serenity Hills
-            </h1>
-            <p className="display mt-4 text-2xl italic text-paper/85 md:text-3xl">Luxury living in perfect harmony.</p>
+            <h1 className="display text-[3.4rem] leading-[0.95] sm:text-7xl md:text-[6.5rem]">Serenity Hills</h1>
             <p className="mt-6 max-w-xl text-[1.05rem] leading-relaxed text-paper/80">
               Sebuah konsep kawasan hunian tropis — villa, townhouse, dan hunian mid-rise di antara taman, danau, dan kanopi pohon.
               Jelajahi kawasannya sebelum ia berdiri.
@@ -50,17 +45,18 @@ export default function HomePage() {
                 Lihat Hunian
               </LinkButton>
             </div>
+            {/* Satu-satunya notice status di beranda (pasangannya di footer). */}
+            <p className="mt-8 flex max-w-xl items-start gap-2 text-sm leading-relaxed text-paper/65">
+              <span aria-hidden className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-limestone" />
+              Konsep pengembangan. Visual adalah render real-time ilustratif; angka dan fasilitas belum final.
+            </p>
           </div>
-        </div>
-        <p className="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 text-[0.7rem] uppercase tracking-[0.2em] text-paper/60 md:block">
-          Visualisasi real-time · ilustratif
-        </p>
-      </section>
+      </HeroSequence>
 
       {/* ───── Proposisi ───── */}
       <section className="container-wide grid gap-12 py-20 md:grid-cols-12 md:py-32">
         <Reveal className="md:col-span-7">
-          <p className="eyebrow mb-6 text-bronze-text">Sense of place</p>
+          <p className="eyebrow measure mb-6 text-bronze-text">Gagasan</p>
           <p className="display text-[2.2rem] leading-[1.12] sm:text-5xl md:text-[3.4rem]">
             Rumah yang tenang dimulai dari kawasan yang dirancang dengan sabar — jalan yang teduh, air yang dekat, dan ruang
             hijau yang tidak pernah terasa jauh.
@@ -89,7 +85,7 @@ export default function HomePage() {
           <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
             <SectionHeading
               tone="dark"
-              eyebrow="The Estate"
+              eyebrow="Kawasan"
               title="Sepuluh distrik, satu lanskap"
               intro="Masterplan konseptual menyusun hunian, fasilitas, dan ruang hijau di sekitar Central Park. Pilih distrik untuk melihat karakter dan hunian di dalamnya."
             />
@@ -101,7 +97,7 @@ export default function HomePage() {
           <div className="mt-14 grid gap-10 lg:grid-cols-12">
             <Reveal className="lg:col-span-8">
               <Link href="/estate/masterplan?mode=3d" className="group block">
-                <Figure asset={img("estate-aerial")} sizes="(min-width: 1024px) 66vw, 100vw" />
+                <ParallaxFigure asset={img("estate-aerial")} sizes="(min-width: 1024px) 66vw, 100vw" />
               </Link>
             </Reveal>
             <Reveal delay={0.1} className="flex flex-col gap-8 lg:col-span-4">
@@ -113,8 +109,10 @@ export default function HomePage() {
                   ["Titik fasilitas", String(AMENITIES.length)],
                 ].map(([k, v]) => (
                   <div key={k} className="bg-ink p-5">
-                    <dt className="text-[0.7rem] uppercase tracking-wider text-paper/60">{k}</dt>
-                    <dd className="display mt-2 whitespace-nowrap text-3xl tabular xl:text-4xl">{v}</dd>
+                    <dt className="text-xs text-paper/60">{k}</dt>
+                    <dd className="display mt-2 whitespace-nowrap text-3xl tabular xl:text-4xl">
+                      <CountUp value={v} />
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -142,11 +140,11 @@ export default function HomePage() {
       <section className="container-wide grid gap-12 py-20 md:py-32 lg:grid-cols-12 lg:items-center">
         <Reveal className="lg:col-span-7">
           <Link href={`/residences/${villa.slug}`} className="group block">
-            <Figure asset={villa.poster} sizes="(min-width: 1024px) 58vw, 100vw" />
+            <ParallaxFigure asset={villa.poster} sizes="(min-width: 1024px) 58vw, 100vw" />
           </Link>
         </Reveal>
         <Reveal delay={0.1} className="lg:col-span-5">
-          <p className="eyebrow mb-4 text-bronze-text">Featured residence · Villa Enclave</p>
+          <p className="eyebrow measure mb-4 text-bronze-text">Hunian unggulan · Villa Enclave</p>
           <h2 className="display text-5xl md:text-6xl">{villa.name}</h2>
           <p className="mt-5 leading-relaxed text-ink/75">{villa.summary}</p>
           <dl className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-[2px] border hairline bg-line text-center">
@@ -156,7 +154,7 @@ export default function HomePage() {
               ["Lantai", String(villa.floors)],
             ].map(([k, v]) => (
               <div key={k} className="bg-paper px-3 py-4">
-                <dt className="text-[0.68rem] uppercase tracking-wider text-slate">{k}</dt>
+                <dt className="text-xs text-slate">{k}</dt>
                 <dd className="display mt-1 text-2xl tabular">{v}</dd>
               </div>
             ))}
@@ -174,17 +172,21 @@ export default function HomePage() {
       </section>
 
       {/* ───── Cara menjelajah ───── */}
-      <section className="border-y hairline bg-paper">
-        <ol className="container-wide grid divide-y hairline md:grid-cols-4 md:divide-x md:divide-y-0">
+      {/* Rute menjelajah: satu garis ukur dari kawasan sampai denah, bukan empat kartu sejajar. */}
+      <section className="container-wide pb-20 md:pb-28">
+        <h2 className="display text-3xl md:text-4xl">Dari kawasan ke denah, empat langkah</h2>
+        <ol className="relative mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
+          <span aria-hidden className="absolute left-0 right-0 top-[0.45rem] hidden h-px bg-ink/25 md:block" />
           {JOURNEY.map((j, i) => (
-            <Reveal as="li" key={j.n} delay={i * 0.06}>
-              <Link href={j.href} className="group flex h-full flex-col gap-3 px-1 py-8 transition-colors hover:bg-ivory md:px-6 md:py-12">
-                <span className="text-xs font-semibold tracking-[0.2em] text-bronze-text tabular">{j.n}</span>
-                <span className="display flex items-center justify-between text-3xl">
+            <Reveal as="li" key={j.n} delay={i * 0.08} className="relative">
+              <Link href={j.href} className="group flex h-full flex-col gap-2 border-l hairline pl-4 md:border-l-0 md:pl-0 md:pt-8">
+                <span aria-hidden className="absolute left-0 top-0 hidden h-4 w-px bg-ink/60 md:block" />
+                <span className="font-mono text-xs text-bronze-text tabular">{j.n}</span>
+                <span className="display flex items-center gap-2 text-3xl">
                   {j.title}
-                  <ArrowRight className="h-5 w-5 opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100" aria-hidden />
+                  <ArrowRight className="h-5 w-5 text-bronze-text transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
                 </span>
-                <span className="text-sm leading-relaxed text-ink/70">{j.text}</span>
+                <span className="max-w-[18rem] text-sm leading-relaxed text-ink/70">{j.text}</span>
               </Link>
             </Reveal>
           ))}
@@ -194,7 +196,7 @@ export default function HomePage() {
       {/* ───── Fasilitas & lanskap ───── */}
       <section className="container-wide py-20 md:py-32">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
-          <SectionHeading eyebrow="Lifestyle" title="Hidup di antara taman, air, dan kanopi" intro="Fasilitas berikut adalah bagian dari rencana konsep dan belum dibangun maupun beroperasi." />
+          <SectionHeading eyebrow="Gaya hidup" title="Hidup di antara taman, air, dan kanopi" intro="Fasilitas berikut adalah bagian dari rencana konsep dan belum dibangun maupun beroperasi." />
           <LinkButton href="/estate/amenities" variant="secondary" arrow className="shrink-0 self-start md:self-end">
             Semua fasilitas
           </LinkButton>
@@ -211,7 +213,6 @@ export default function HomePage() {
                   <h3 className="display mt-2 text-3xl">{a.name}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-ink/70">{a.description}</p>
                 </div>
-                <StatusChip status={a.status} className="self-start" />
               </Reveal>
             ))}
           </ul>
@@ -222,7 +223,7 @@ export default function HomePage() {
       <section className="relative">
         <div className="container-wide grid gap-10 pb-20 md:pb-32 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-5 lg:pb-10">
-            <p className="eyebrow mb-4 text-bronze-text">Landscape</p>
+            <p className="eyebrow measure mb-4 text-bronze-text">Lanskap</p>
             <h2 className="display text-4xl md:text-5xl">Taman yang tumbuh bersama rumah</h2>
             <p className="mt-5 leading-relaxed text-ink/75">
               Setiap kavling villa dibingkai pohon peneduh, palem, dan semak berlapis. Di tingkat kawasan, koridor hijau
@@ -236,7 +237,7 @@ export default function HomePage() {
             </div>
           </Reveal>
           <Reveal delay={0.1} className="lg:col-span-7">
-            <Figure asset={img("villa-garden")} sizes="(min-width: 1024px) 58vw, 100vw" />
+            <ParallaxFigure asset={img("villa-garden")} sizes="(min-width: 1024px) 58vw, 100vw" />
           </Reveal>
         </div>
       </section>

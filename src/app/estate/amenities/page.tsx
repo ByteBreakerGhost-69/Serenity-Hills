@@ -21,7 +21,7 @@ export default function AmenitiesPage() {
   return (
     <>
       <PageIntro
-        eyebrow="Amenities · rencana konsep"
+        eyebrow="Fasilitas · rencana konsep"
         title="Fasilitas kawasan"
         crumbs={[{ href: "/", label: "Beranda" }, { href: "/estate", label: "The Estate" }, { label: "Fasilitas" }]}
         intro={<p>Seluruh fasilitas di bawah adalah rencana konsep: belum dibangun, belum beroperasi, dan jenis layanan maupun operatornya belum ditentukan.</p>}

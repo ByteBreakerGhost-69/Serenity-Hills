@@ -92,7 +92,7 @@ export function Header() {
           <Logo className="h-8 w-8 transition-transform duration-500 group-hover:rotate-[8deg]" />
           <span className="flex flex-col leading-none">
             <span className="display whitespace-nowrap text-[1.2rem] tracking-[0.08em] sm:text-[1.35rem]">SERENITY HILLS</span>
-            <span className="eyebrow mt-1 whitespace-nowrap text-[0.58rem] opacity-75">Immersive Estate · Konsep</span>
+            <span className="eyebrow mt-1 whitespace-nowrap text-[0.58rem] opacity-75">Kawasan hunian · konsep</span>
           </span>
         </Link>
 

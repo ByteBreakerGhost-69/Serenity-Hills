@@ -68,8 +68,8 @@ export default async function DistrictPage({ params }: { params: Promise<{ slug:
           </div>
           {(d.landArea || d.unitEstimate) && (
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[2px] border hairline bg-line">
-              {d.landArea && <div className="bg-paper p-4"><dt className="text-[0.7rem] uppercase tracking-wider text-slate">Lahan indikatif</dt><dd className="display text-3xl tabular">{formatMeasurement(d.landArea)}</dd></div>}
-              {d.unitEstimate && <div className="bg-paper p-4"><dt className="text-[0.7rem] uppercase tracking-wider text-slate">Unit indikatif</dt><dd className="display text-3xl tabular">{formatMeasurement(d.unitEstimate)}</dd></div>}
+              {d.landArea && <div className="bg-paper p-4"><dt className="text-xs text-slate">Lahan indikatif</dt><dd className="display text-3xl tabular">{formatMeasurement(d.landArea)}</dd></div>}
+              {d.unitEstimate && <div className="bg-paper p-4"><dt className="text-xs text-slate">Unit indikatif</dt><dd className="display text-3xl tabular">{formatMeasurement(d.unitEstimate)}</dd></div>}
             </dl>
           )}
           <ConceptNotice>Angka dan tata letak berasal dari studi konsep awal dan dapat berubah setelah perencanaan resmi.</ConceptNotice>

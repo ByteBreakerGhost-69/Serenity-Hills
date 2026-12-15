@@ -20,7 +20,7 @@ export function SectionHeading({
   return (
     <div className={`${align === "center" ? "mx-auto text-center" : ""} max-w-3xl ${className}`}>
       {eyebrow && (
-        <p className={`eyebrow mb-4 ${tone === "dark" ? "text-limestone" : "text-bronze-text"}`}>{eyebrow}</p>
+        <p className={`eyebrow measure mb-4 ${tone === "dark" ? "text-limestone" : "text-bronze-text"}`}>{eyebrow}</p>
       )}
       <Tag className={`display text-[2.4rem] sm:text-5xl md:text-[3.6rem] ${tone === "dark" ? "text-paper" : "text-ink"}`}>
         {title}

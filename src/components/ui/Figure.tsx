@@ -2,13 +2,13 @@ import Image from "next/image";
 import type { AssetReference } from "@/content/types";
 import { StatusChip } from "./StatusChip";
 
-/** Gambar dengan rasio tetap (tanpa layout shift) + label status ilustratif. */
+/** Gambar dengan rasio tetap (tanpa layout shift). Label status opsional; status kawasan diumumkan sekali di hero & footer. */
 export function Figure({
   asset,
   className = "",
   sizes = "(min-width: 1024px) 50vw, 100vw",
   priority = false,
-  showStatus = true,
+  showStatus = false,
   ratio,
 }: {
   asset: AssetReference;

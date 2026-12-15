@@ -5,10 +5,9 @@ export function InquiryCta({ interest }: { interest?: ResidenceCategory | "gener
   const href = interest ? `/contact?minat=${interest}` : "/contact";
   return (
     <section className="on-dark relative overflow-hidden bg-forest text-paper">
-      <div className="drafting-grid-dark absolute inset-0 opacity-60" aria-hidden />
       <div className="container-wide relative grid gap-8 py-20 md:grid-cols-12 md:items-end md:py-28">
         <div className="md:col-span-8">
-          <p className="eyebrow mb-4 text-limestone">Private Inquiry</p>
+          <p className="eyebrow measure mb-4 text-limestone">Daftar minat</p>
           <h2 className="display text-[2.6rem] sm:text-5xl md:text-6xl">Ingin mengikuti perkembangan Serenity Hills?</h2>
           <p className="mt-5 max-w-xl leading-relaxed text-paper/75">
             Sampaikan minat Anda. Formulir saat ini berjalan dalam mode demo dan belum terhubung ke tim proyek.

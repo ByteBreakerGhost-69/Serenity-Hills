@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { useReducedMotion } from "motion/react";
+import { useInView as useMotionInView, useReducedMotion } from "motion/react";
 import {
   Box,
   Eye,
@@ -87,6 +87,16 @@ export function VillaExplorer({
   const ambient = state.ambient && !reducedMotion;
 
   const selectRoom = useCallback((id: string) => dispatch({ type: "selectRoom", id }), []);
+  const hoverRoom = useCallback((id: string | null) => dispatch({ type: "hoverRoom", id }), []);
+
+  // Saat penjelajah pertama kali masuk layar (tanpa ruang/lantai dari URL), lantai terurai sekali
+  // supaya susunan Lantai 1 – Lantai 2 – atap langsung terbaca. Tombol "Urai" tetap mengendalikannya.
+  const stageSeen = useMotionInView(stageRef, { amount: 0.6, once: true });
+  useEffect(() => {
+    if (!stageSeen || reducedMotion || !ready || initialFloor || initialRoom) return;
+    const t = window.setTimeout(() => dispatch({ type: "setExploded", value: true }), 500);
+    return () => window.clearTimeout(t);
+  }, [stageSeen, reducedMotion, ready, initialFloor, initialRoom]);
   const selectedRoom = getRoom(state.selectedRoomId);
   const quality = resolveQuality(state.quality);
 
@@ -157,6 +167,7 @@ export function VillaExplorer({
                 reducedMotion={reducedMotion}
                 inView={inView}
                 onSelectRoom={selectRoom}
+                onHoverRoom={hoverRoom}
                 onReady={() => setReady(true)}
                 onContextLost={() => setLost(true)}
                 apiRef={apiRef}
@@ -167,7 +178,7 @@ export function VillaExplorer({
 
           {/* Label status konseptual */}
           <div className="pointer-events-none absolute bottom-[4.5rem] left-3 z-20 sm:bottom-auto sm:left-auto sm:right-3 sm:top-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/70 px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-paper backdrop-blur-sm">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/70 px-3 py-1 text-xs font-semibold text-paper backdrop-blur-sm">
               <span aria-hidden>◇</span> Visualisasi konseptual
             </span>
           </div>
@@ -314,6 +325,8 @@ export function VillaExplorer({
             onFloorChange={(f) => dispatch({ type: "setPlanFloor", floor: f })}
             selectedRoomId={state.selectedRoomId}
             onSelectRoom={selectRoom}
+            hoveredRoomId={state.hoveredRoomId}
+            onHoverRoom={hoverRoom}
           />
         </div>
         <div className="flex flex-col gap-5 lg:pt-14">

@@ -55,6 +55,9 @@ export interface VillaModelProps {
   shell?: THREE.Object3D | null;
   /** Atlas ambient occlusion hasil bake Blender (UV0 GLB); hanya untuk material cangkang GLB. */
   aoMap?: THREE.Texture | null;
+  /** Hover terkendali dari luar (penjelajah): sorotan ruang sinkron dengan denah 2D. */
+  hoveredRoomId?: string | null;
+  onHoverRoom?: (id: string | null) => void;
 }
 
 type ShellGroup = "GF" | "FF" | "ROOF";
@@ -314,6 +317,8 @@ export function VillaModel({
   detail = true,
   shell = null,
   aoMap = null,
+  hoveredRoomId = null,
+  onHoverRoom,
 }: VillaModelProps) {
   const mats = useMaterials(detail);
   // Material cangkang GLB memakai aoMap (UV0 atlas); kaca tetap material bersama agar cahaya jendela senja ikut.
@@ -322,7 +327,9 @@ export function VillaModel({
     () => (shell ? buildShellParts(shell, { ...shellMats, glass: mats.glass, railGlass: mats.railGlass }) : null),
     [shell, mats, shellMats],
   );
-  const [hovered, setHovered] = useState<string | null>(null);
+  const [localHover, setLocalHover] = useState<string | null>(null);
+  const hovered = onHoverRoom ? hoveredRoomId : localHover;
+  const setHovered = onHoverRoom ?? setLocalHover;
 
   const showFF = viewMode !== "GF";
   const showRoof = viewMode === "whole" && !cutaway;

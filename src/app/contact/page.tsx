@@ -14,7 +14,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const minat = Array.isArray(sp.minat) ? sp.minat[0] : sp.minat;
   return (
     <>
-      <PageIntro eyebrow="Private Inquiry" title="Sampaikan minat Anda" crumbs={[{ href: "/", label: "Beranda" }, { label: "Contact" }]} intro={<p>Kami hanya meminta data yang diperlukan untuk menanggapi minat Anda.</p>} />
+      <PageIntro eyebrow="Daftar minat" title="Sampaikan minat Anda" crumbs={[{ href: "/", label: "Beranda" }, { label: "Contact" }]} intro={<p>Kami hanya meminta data yang diperlukan untuk menanggapi minat Anda.</p>} />
       <section className="container-wide grid gap-12 py-14 md:py-20 lg:grid-cols-12">
         <div className="lg:col-span-7"><InquiryForm initialInterest={minat ?? null} /></div>
         <aside className="flex flex-col gap-6 lg:col-span-4 lg:col-start-9">

@@ -22,7 +22,7 @@ export default async function MasterplanPage({ searchParams }: { searchParams: P
           <Breadcrumbs items={[{ href: "/", label: "Beranda" }, { href: "/estate", label: "The Estate" }, { label: "Masterplan" }]} />
           <div className="mt-6 grid gap-6 md:grid-cols-12 md:items-end">
             <div className="md:col-span-7">
-              <p className="eyebrow mb-3 text-bronze-text">Explore the Estate</p>
+              <p className="eyebrow mb-3 text-bronze-text">Jelajahi kawasan</p>
               <h1 className="display text-5xl md:text-6xl">Masterplan interaktif</h1>
             </div>
             <div className="md:col-span-5">
