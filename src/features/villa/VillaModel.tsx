@@ -48,6 +48,56 @@ export interface VillaModelProps {
   reducedMotion: boolean;
   detail?: boolean;
   interactive?: boolean;
+  /**
+   * Cangkang bangunan dari GLB Blender (scripts/blender/build_villa.py), sudah di-clone.
+   * Null → geometri prosedural (preset Ringan, saat memuat, dan fallback bila GLB gagal).
+   */
+  shell?: THREE.Object3D | null;
+}
+
+type ShellGroup = "GF" | "FF" | "ROOF";
+
+interface ShellParts {
+  groups: Record<ShellGroup, THREE.Group>;
+  upper: Record<"GF" | "FF", THREE.Object3D[]>;
+  piers: THREE.Object3D[];
+}
+
+/** Memetakan node GLB `<GRUP>__<bagian>__<material>` ke grup lantai dan material prosedural proyek. */
+function buildShellParts(shell: THREE.Object3D, mats: ReturnType<typeof useMaterials>): ShellParts {
+  const groups: Record<ShellGroup, THREE.Group> = { GF: new THREE.Group(), FF: new THREE.Group(), ROOF: new THREE.Group() };
+  const upper: ShellParts["upper"] = { GF: [], FF: [] };
+  const piers: THREE.Object3D[] = [];
+  const meshes: THREE.Mesh[] = [];
+  shell.updateMatrixWorld(true);
+  shell.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
+  });
+  for (const mesh of meshes) {
+    const [grp, part, matName] = mesh.name.split("__") as [ShellGroup, string, string];
+    if (!groups[grp]) continue;
+    const material =
+      {
+        plaster: grp === "FF" ? mats.wallFF : mats.wall,
+        stone: mats.stone,
+        roof: mats.roof,
+        fascia: mats.fascia,
+        frame: mats.frame,
+        glass: mats.glass,
+        timber: mats.timber,
+        slab: mats.slab,
+        railglass: mats.railGlass,
+      }[(matName ?? "").replace(/_box$/, "")] ?? mats.wall;
+    const transparent = material === mats.glass || material === mats.railGlass;
+    mesh.material = material;
+    mesh.castShadow = !transparent;
+    mesh.receiveShadow = true;
+    if (transparent) mesh.renderOrder = 2;
+    groups[grp].attach(mesh); // mempertahankan transform kuantisasi meshopt
+    if (part === "upper" && (grp === "GF" || grp === "FF")) upper[grp].push(mesh);
+    if (part === "pier") piers.push(mesh);
+  }
+  return { groups, upper, piers };
 }
 
 function useMaterials(detail: boolean) {
@@ -228,8 +278,10 @@ export function VillaModel({
   reducedMotion,
   interactive = true,
   detail = true,
+  shell = null,
 }: VillaModelProps) {
   const mats = useMaterials(detail);
+  const parts = useMemo(() => (shell ? buildShellParts(shell, mats) : null), [shell, mats]);
   const [hovered, setHovered] = useState<string | null>(null);
 
   const showFF = viewMode !== "GF";
@@ -283,13 +335,28 @@ export function VillaModel({
   });
   /* eslint-enable react-hooks/immutability */
 
+  // Mode potongan pada cangkang GLB: bagian `upper` disembunyikan (tanpa clipping plane).
+  useEffect(() => {
+    if (!parts) return;
+    parts.upper.GF.forEach((m) => (m.visible = gfCut === null));
+    parts.upper.FF.forEach((m) => (m.visible = ffCut === null));
+    parts.piers.forEach((m) => (m.visible = viewMode === "whole"));
+    invalidate();
+  }, [parts, gfCut, ffCut, viewMode, invalidate]);
+
   const selectedRoom = VILLA_ROOMS.find((r) => r.id === selectedRoomId);
 
   return (
     <group>
       {/* Lantai dasar */}
       <group>
-        <mesh geometry={statics.plinth} material={mats.stone} receiveShadow castShadow onClick={stopEvent} />
+        {parts ? (
+          <group onClick={stopEvent} onPointerOver={stopEvent}>
+            <primitive object={parts.groups.GF} />
+          </group>
+        ) : (
+          <mesh geometry={statics.plinth} material={mats.stone} receiveShadow castShadow onClick={stopEvent} />
+        )}
         <RoomTiles
           floor="GF"
           interactive={interactive && activeFloor === "GF"}
@@ -299,17 +366,29 @@ export function VillaModel({
           onSelectRoom={onSelectRoom}
           detail={detail}
         />
-        <FloorWalls floor="GF" cut={gfCut} mats={mats} />
-        <mesh geometry={statics.stairsGF} material={mats.timber} castShadow receiveShadow />
+        {!parts && (
+          <>
+            <FloorWalls floor="GF" cut={gfCut} mats={mats} />
+            <mesh geometry={statics.stairsGF} material={mats.timber} castShadow receiveShadow />
+            <mesh geometry={statics.facade.columns} material={mats.column} castShadow visible={viewMode === "whole"} />
+          </>
+        )}
         <mesh geometry={statics.furnGF} material={mats.furniture} castShadow receiveShadow />
         <mesh geometry={statics.parking} material={mats.line} />
-        <mesh geometry={statics.facade.columns} material={mats.column} castShadow visible={viewMode === "whole"} />
       </group>
 
       {/* Lantai 2 */}
       <group ref={ffRef}>
-        <mesh geometry={statics.slab} material={mats.slab} castShadow receiveShadow onClick={stopEvent} />
-        <mesh geometry={statics.facade.garageSlab} material={mats.slab} castShadow receiveShadow />
+        {parts ? (
+          <group onClick={stopEvent} onPointerOver={stopEvent}>
+            <primitive object={parts.groups.FF} />
+          </group>
+        ) : (
+          <>
+            <mesh geometry={statics.slab} material={mats.slab} castShadow receiveShadow onClick={stopEvent} />
+            <mesh geometry={statics.facade.garageSlab} material={mats.slab} castShadow receiveShadow />
+          </>
+        )}
         <RoomTiles
           floor="FF"
           interactive={interactive && activeFloor === "FF"}
@@ -319,18 +398,28 @@ export function VillaModel({
           onSelectRoom={onSelectRoom}
           detail={detail}
         />
-        <FloorWalls floor="FF" cut={ffCut} mats={mats} />
-        <mesh geometry={statics.stairsFF} material={mats.timber} />
+        {!parts && (
+          <>
+            <FloorWalls floor="FF" cut={ffCut} mats={mats} />
+            <mesh geometry={statics.stairsFF} material={mats.timber} />
+            <mesh geometry={statics.facade.glassRail} material={mats.railGlass} renderOrder={2} />
+            <mesh geometry={statics.facade.railTop} material={mats.frame} />
+          </>
+        )}
         <mesh geometry={statics.furnFF} material={mats.furniture} castShadow receiveShadow />
-        <mesh geometry={statics.facade.glassRail} material={mats.railGlass} renderOrder={2} />
-        <mesh geometry={statics.facade.railTop} material={mats.frame} />
       </group>
 
       {/* Atap */}
       <group ref={roofRef}>
         <group onClick={stopEvent} onPointerOver={stopEvent}>
-          <mesh geometry={statics.roof.roofs} material={mats.roof} castShadow receiveShadow />
-          <mesh geometry={statics.roof.fascia} material={mats.fascia} castShadow />
+          {parts ? (
+            <primitive object={parts.groups.ROOF} />
+          ) : (
+            <>
+              <mesh geometry={statics.roof.roofs} material={mats.roof} castShadow receiveShadow />
+              <mesh geometry={statics.roof.fascia} material={mats.fascia} castShadow />
+            </>
+          )}
         </group>
       </group>
 

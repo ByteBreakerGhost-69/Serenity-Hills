@@ -10,3 +10,5 @@ playwright-report
 
 # Keluaran perbandingan elevasi (scripts/compare-elevation.mjs)
 artifacts
+# Keluaran mentah Blender sebelum kompresi meshopt
+public/models/villa/villa-raw.glb

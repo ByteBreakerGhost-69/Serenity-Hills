@@ -1,8 +1,8 @@
 "use client";
 
-import { CameraControls, CameraControlsImpl, PerformanceMonitor } from "@react-three/drei";
+import { CameraControls, CameraControlsImpl, PerformanceMonitor, useGLTF } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { VILLA_ROOMS, getRoom } from "@/content/villa";
 import type { Room } from "@/content/types";
@@ -12,6 +12,22 @@ import { TONE_MAPPING } from "@/features/scene/materials";
 import { activeFloorFor, type CameraPreset, type ExplorerState, type ViewMode } from "./explorer-state";
 import { VillaLandscape } from "./VillaLandscape";
 import { VillaModel } from "./VillaModel";
+import { SceneErrorBoundary } from "@/features/scene/SceneShell";
+
+/** GLB villa dari Blender (scripts/blender/build_villa.py), dikompresi meshopt; decoder lokal (tanpa CDN). */
+export const VILLA_GLB = "/models/villa/villa.glb";
+if (typeof window !== "undefined") useGLTF.preload(VILLA_GLB, false, true);
+
+function VillaFromGlb(props: ComponentProps<typeof VillaModel>) {
+  const gltf = useGLTF(VILLA_GLB, false, true);
+  // Clone per pemasangan: cache useGLTF dipakai bersama hero & penjelajah.
+  const shell = useMemo(() => gltf.scene.clone(true), [gltf]);
+  // Penanda untuk skrip render/compare: GLB (bukan fallback prosedural) sudah tampil.
+  useEffect(() => {
+    document.documentElement.dataset.villaGlb = "ready";
+  }, []);
+  return <VillaModel {...props} shell={shell} />;
+}
 import { FF_LEVEL, GF_LEVEL, roomCenter } from "./villa-geometry";
 
 const tmpV = new THREE.Vector3();
@@ -243,6 +259,17 @@ export default function VillaCanvas({
     ? VILLA_ROOMS.filter((r) => r.floor === activeFloor && r.kind !== "water" && (state.hotspots || r.id === state.selectedRoomId))
     : [];
   const hotspotEls = useRef(new Map<string, HTMLElement>());
+  const modelProps: ComponentProps<typeof VillaModel> = {
+    viewMode: state.viewMode,
+    cutaway: state.cutaway,
+    exploded: state.exploded,
+    selectedRoomId: state.selectedRoomId,
+    onSelectRoom,
+    windowGlow: LIGHTING[state.lighting].windowGlow,
+    detail: quality !== "lite",
+    reducedMotion,
+    interactive: mode === "explorer",
+  };
 
   return (
     <div className={className}>
@@ -274,17 +301,16 @@ export default function VillaCanvas({
           <TargetBounds />
         </>
       )}
-      <VillaModel
-        viewMode={state.viewMode}
-        cutaway={state.cutaway}
-        exploded={state.exploded}
-        selectedRoomId={state.selectedRoomId}
-        onSelectRoom={onSelectRoom}
-        windowGlow={LIGHTING[state.lighting].windowGlow}
-        detail={quality !== "lite"}
-        reducedMotion={reducedMotion}
-        interactive={mode === "explorer"}
-      />
+      {quality === "lite" ? (
+        <VillaModel {...modelProps} />
+      ) : (
+        // Geometri prosedural tampil selama GLB dimuat dan menjadi fallback bila GLB gagal.
+        <SceneErrorBoundary fallback={() => <VillaModel {...modelProps} />}>
+          <Suspense fallback={<VillaModel {...modelProps} />}>
+            <VillaFromGlb {...modelProps} />
+          </Suspense>
+        </SceneErrorBoundary>
+      )}
       {landscape && (
         <VillaLandscape animate={animate} density={settings.treeDensity} shadows={settings.shadows} detail={quality !== "lite"} lighting={state.lighting} />
       )}

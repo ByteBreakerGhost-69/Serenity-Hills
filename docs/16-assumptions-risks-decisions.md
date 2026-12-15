@@ -55,8 +55,8 @@ When uncertain, show less. A clean “Informasi ini masih dalam tahap konsep” 
 |---|---|---|
 | D1 | Stack: Next.js 16.5 (App Router, Turbopack), React 19.3, TypeScript 5.9, Tailwind CSS 4.3, three 0.187 + @react-three/fiber 9.8 + drei 10.7, motion 15, zod 4, Vitest 5, Playwright 1.66. | Repo greenfield; sesuai baseline docs/08. Versi dari lockfile nyata. TypeScript 7 tidak dipakai karena eslint-config-next mensyaratkan < 6.1. |
 | D2 | Masterplan dimulai sebagai SVG 2D ilustratif + kawasan 3D massing dari geometri yang sama. | Satu sumber data (`src/content/estate.ts`) untuk 2D dan 3D; 2D tetap tersedia tanpa WebGL. |
-| D3 | Villa 3D dibangun prosedural (tanpa GLB eksternal) dari data ruang `src/content/villa.ts`. | Tidak ada model berlisensi yang cocok; denah 2D & model 3D berbagi ID ruang sehingga sinkronisasi dapat diuji. |
-| D4 | Asumsi pemodelan (konseptual): plinth 0,45 m, tinggi lantai 1 = 4,0 m, lantai 2 = 3,6 m, kenaikan atap 3,6 m, tebal dinding 0,2 m. | Blueprint hanya memberi catatan grafis ±12,50 m. Angka ini TIDAK ditampilkan ke pengunjung sebagai data. |
+| D3 | ~~Villa 3D dibangun prosedural (tanpa GLB eksternal)~~ **Digantikan D11.** dari data ruang `src/content/villa.ts`. | Tidak ada model berlisensi yang cocok; denah 2D & model 3D berbagi ID ruang sehingga sinkronisasi dapat diuji. |
+| D4 | ~~Asumsi pemodelan (konseptual): plinth 0,45 m, tinggi lantai 1 = 4,0 m, lantai 2 = 3,6 m, kenaikan atap 3,6 m, tebal dinding 0,2 m.~~ **Digantikan D13.** | Blueprint hanya memberi catatan grafis ±12,50 m. Angka ini TIDAK ditampilkan ke pengunjung sebagai data. |
 | D5 | Posisi ruang = perkiraan proporsional dari raster terhadap kotak 30 × 40 m; ukuran ruang tidak ditampilkan. | Raster tidak berskala seragam (skala horizontal ≠ vertikal). |
 | D6 | Label “Ruang Studi” mengikuti gambar & blok spesifikasi (docs/06 menulis “Ruang Studio”); ID tetap `GF-STUDIO`. | Mengikuti sumber primer. |
 | D7 | Formulir minat: validasi klien + server (`/api/inquiry`), mode demo — tidak meneruskan/menyimpan data. | Belum ada endpoint & persetujuan pemilik (docs/12). |
@@ -70,3 +70,15 @@ When uncertain, show less. A clean “Informasi ini masih dalam tahap konsep” 
 - Void lantai 2 tergambar di atas foyer/teras depan, bukan di atas Ruang Tamu (Double Height).
 - Lantai 1 memiliki dua tangga mengapit foyer; lantai 2 menggambar satu tangga di samping Ruang Keluarga.
 - Apakah ±650 m² mencakup garasi, teras, dan balkon?
+
+
+## 8. Decision log — villa mirip blueprint (2026-12-15, branch `feat/villa-realism-motion`)
+
+| # | Keputusan | Alasan |
+|---|---|---|
+| D11 | Cangkang villa dibangun sebagai GLB buatan sendiri di Blender 5.2 headless (`scripts/blender/build_villa.py`, skrip di-commit), dikompresi meshopt. Geometri prosedural tetap untuk preset Ringan, saat memuat, dan sebagai fallback. Aset CC0 (Poly Haven, ambientCG) diizinkan. Menggantikan D3. | Disetujui pemilik. Fasad harus mengikuti tampak blueprint; skrip membuat model dapat direproduksi. |
+| D12 | Garasi 4 mobil mengikuti denah (depan-kanan) sebagai blok satu lantai yang menjorok ±4 m, 4 pintu panel kayu ±2.2 m. | Disetujui pemilik. Sayap kanan elevasi (±6.9 m) terlalu sempit untuk 4 pintu. |
+| D13 | Skala elevasi dinormalkan ke dinding fasad 28 m (bukan catatan ±12.50 m yang memberi ±31.5 m). Ketinggian dari elevasi: plinth 0.61, lantai 2 di 4.91, teritis 8.52, bubungan 11.66 / 12.04 / sayap depan 10.36. Teritis dibatasi 1.0 m (sisi kanan 0.5 m) agar muat kavling 30 m. Menggantikan D4. | Disetujui pemilik ("proporsi elevasi, muat kavling"). Detail di docs/elevation-spec.md. |
+| D14 | Portico double-height memakai lebar teras depan denah (pier di x 12.4 dan 19.2, ±7.7 m), bukan ±11.5 m elevasi. | Akibat D12: garasi denah dimulai di x 19.2 sehingga pier kanan elevasi akan berada di dalam garasi. |
+| D15 | Atap tengah/portico (tampak depan) dipertahankan walau tampak samping tidak memperlihatkannya; tampak depan diprioritaskan. | Tampak depan dan samping blueprint saling bertentangan untuk atap ini. |
+| D16 | Ruang tetap dipilih lewat lantai prosedural ber-ID ruang (`RoomTiles`); GLB hanya berisi cangkang dengan kontrak nama `<GRUP>__<bagian>__<material>`. | Menjaga sinkronisasi denah 2D ↔ 3D ↔ direktori tanpa risiko; diuji di `src/__tests__/villa-glb.test.ts`. |

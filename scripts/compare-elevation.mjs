@@ -44,6 +44,7 @@ for (const [name, v] of Object.entries(views)) {
   const page = await browser.newPage({ viewport: { width: VIEW_W, height: VIEW_H }, deviceScaleFactor: 1 });
   await page.goto(`${base}/capture?shot=${v.shot}`, { waitUntil: "networkidle" });
   await page.waitForSelector('[data-capture-ready="1"]', { timeout: 120000 });
+  await page.waitForSelector('html[data-villa-glb="ready"]', { timeout: 60000 });
   await page.waitForTimeout(600);
   const renderFile = path.join(OUT, `${name}-render.png`);
   await page.screenshot({ path: renderFile });
