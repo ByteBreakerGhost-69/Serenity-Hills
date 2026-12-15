@@ -15,7 +15,7 @@ export default async function GalleryPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageIntro
-        eyebrow="Gallery"
+        eyebrow="Galeri"
         title="Visualisasi Serenity Hills"
         crumbs={[{ href: "/", label: "Beranda" }, { label: "Galeri" }]}
         intro={<p>Semua gambar adalah render real-time dari model konseptual yang dibuat khusus untuk proyek ini, ditambah blueprint referensi dari pemilik. Bukan foto kondisi nyata.</p>}

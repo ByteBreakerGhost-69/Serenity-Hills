@@ -58,11 +58,26 @@
 }
 
 @layer components {
+  /* Label kecil: huruf kalimat biasa, tanpa tracking lebar. */
   .eyebrow {
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     font-weight: 600;
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+  /* Ciri khas: garis ukur arsitek (|—|) sebelum label judul seksi. Hanya untuk judul seksi & halaman. */
+  .measure {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .measure::before {
+    content: "";
+    flex: none;
+    width: 1.75rem;
+    height: 0.5rem;
+    border-inline: 1px solid currentColor;
+    background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+    opacity: 0.75;
   }
   .display {
     font-family: var(--font-display);
@@ -130,4 +145,18 @@
 /* Slider (pengaturan kualitas, dsb.) */
 input[type="range"] {
   accent-color: var(--color-forest);
+}
+
+/* ───────── Transisi halaman (React ViewTransition) ───────── */
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

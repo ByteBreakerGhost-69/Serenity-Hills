@@ -30,7 +30,7 @@ export function StatusChip({
   const dark = "border-paper/30 bg-paper/10 text-paper";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] ${tone === "dark" ? dark : STYLE[status]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${tone === "dark" ? dark : STYLE[status]} ${className}`}
       title={meta.description}
     >
       <span aria-hidden>{SYMBOL[status]}</span>

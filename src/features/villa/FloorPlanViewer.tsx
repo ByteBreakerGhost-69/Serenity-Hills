@@ -60,7 +60,11 @@ export function FloorPlanViewer({
   onFloorChange,
   selectedRoomId,
   onSelectRoom,
+  hoveredRoomId = null,
+  onHoverRoom,
 }: {
+  hoveredRoomId?: string | null;
+  onHoverRoom?: (id: string | null) => void;
   floor: FloorId;
   onFloorChange: (f: FloorId) => void;
   selectedRoomId: string | null;
@@ -68,7 +72,9 @@ export function FloorPlanViewer({
 }) {
   const pzRef = useRef<HTMLDivElement>(null);
   const pz = usePanZoom(pzRef, { maxK: 5 });
-  const [hovered, setHovered] = useState<string | null>(null);
+  const [localHover, setLocalHover] = useState<string | null>(null);
+  const hovered = onHoverRoom ? hoveredRoomId : localHover;
+  const setHovered = onHoverRoom ?? setLocalHover;
   const [lightbox, setLightbox] = useState(false);
   const floorLabel = FLOORS.find((f) => f.id === floor)!.label;
 

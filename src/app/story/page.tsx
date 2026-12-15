@@ -28,7 +28,7 @@ export default function StoryPage() {
   return (
     <>
       <PageIntro
-        eyebrow="Our Story"
+        eyebrow="Kisah kami"
         title="Merasakan tempatnya sebelum ia berdiri"
         crumbs={[{ href: "/", label: "Beranda" }, { label: "Our Story" }]}
         intro={<p>Serenity Hills adalah gagasan tentang kawasan hunian tropis yang tenang, terencana, dan hijau. Website ini adalah cara untuk menjelajahinya secara jujur — sebagai konsep.</p>}
@@ -63,7 +63,7 @@ export default function StoryPage() {
         <p className="mt-4 max-w-2xl text-ink/75">Informasi berikut akan diperbarui setelah dikonfirmasi pemilik proyek. Identitas dan sejarah perusahaan pengembang sengaja tidak ditampilkan.</p>
         <table className="mt-8 w-full max-w-3xl text-left text-sm">
           <caption className="sr-only">Status informasi proyek</caption>
-          <thead><tr className="border-b hairline text-xs uppercase tracking-wider text-slate"><th scope="col" className="py-3 font-semibold">Informasi</th><th scope="col" className="py-3 font-semibold">Status</th></tr></thead>
+          <thead><tr className="border-b hairline text-xs text-slate"><th scope="col" className="py-3 font-semibold">Informasi</th><th scope="col" className="py-3 font-semibold">Status</th></tr></thead>
           <tbody>
             {STATUS_ROWS.map(([label, status]) => (
               <tr key={label} className="border-b hairline"><td className="py-4 pr-4">{label}</td><td className="py-4"><StatusChip status={status} /></td></tr>

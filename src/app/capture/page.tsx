@@ -13,6 +13,9 @@ const SHOTS: Record<string, Shot> = {
   "villa-cutaway-gf": { scene: "villa", pose: [18, 27, 29, 0, 0.5, 2], lighting: "afternoon", viewMode: "GF" },
   "villa-cutaway-ff": { scene: "villa", pose: [18, 30, 29, 0, 4.5, 2], lighting: "afternoon", viewMode: "FF" },
   "villa-garden": { scene: "villa", pose: [-24, 2.6, 30, 0, 4.5, 6], lighting: "morning" },
+  // Elevasi ortografis untuk scripts/compare-elevation.mjs (viewport 1600×700 → 40 m lebar, pusat y = 6 m).
+  "front-ortho": { scene: "villa", pose: [0, 0, 0, 0, 0, 0], lighting: "afternoon", landscape: false, ortho: { view: "front", worldWidth: 40, centerY: 6 } },
+  "side-ortho": { scene: "villa", pose: [0, 0, 0, 0, 0, 0], lighting: "afternoon", landscape: false, ortho: { view: "side", worldWidth: 40, centerY: 6 } },
   "estate-aerial": { scene: "estate", pose: [60, 520, 600, 0, 0, 40], lighting: "afternoon" },
   "estate-park": { scene: "estate", pose: [90, 140, 150, 10, 0, -15], lighting: "morning" },
   "district-townhouses": { scene: "estate", pose: [430, 150, 170, 360, 0, -40], lighting: "afternoon" },

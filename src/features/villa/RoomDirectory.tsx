@@ -26,7 +26,7 @@ export function RoomDirectory({ selectedRoomId, onSelect }: { selectedRoomId: st
                     }`}
                   >
                     <span className="font-medium">{r.name}</span>
-                    <span className={`text-[0.68rem] uppercase tracking-wider ${selected ? "text-limestone" : "text-slate"}`}>
+                    <span className={`text-xs ${selected ? "text-limestone" : "text-slate"}`}>
                       {selected ? "Dipilih" : ROOM_KIND_LABEL[r.kind]}
                     </span>
                   </button>

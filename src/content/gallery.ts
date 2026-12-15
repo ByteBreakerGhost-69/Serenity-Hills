@@ -14,7 +14,7 @@ export const GALLERY: GalleryItem[] = [
     id: "villa-front",
     category: "exterior",
     title: "Kedatangan — tampak depan",
-    caption: "Private Villa dari jalan masuk melingkar, dengan portico berkolom di poros tengah.",
+    caption: "Private Villa dari jalan masuk melingkar, dengan portico berpier persegi setinggi dua lantai.",
     image: render("villa-front.jpg", "Visualisasi konseptual tampak depan Private Villa dengan jalan masuk melingkar."),
   },
   {

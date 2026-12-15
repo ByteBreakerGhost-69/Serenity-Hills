@@ -10,6 +10,8 @@ export interface ExplorerState {
   /** Lantai yang tampil di denah 2D. */
   planFloor: FloorId;
   selectedRoomId: string | null;
+  /** Ruang yang sedang disorot (hover) — dibagi denah 2D dan model 3D. */
+  hoveredRoomId: string | null;
   cutaway: boolean;
   exploded: boolean;
   hotspots: boolean;
@@ -24,6 +26,8 @@ export type ExplorerAction =
   | { type: "setViewMode"; mode: ViewMode }
   | { type: "setPlanFloor"; floor: FloorId }
   | { type: "selectRoom"; id: string | null }
+  | { type: "hoverRoom"; id: string | null }
+  | { type: "setExploded"; value: boolean }
   | { type: "toggle"; key: "cutaway" | "exploded" | "hotspots" | "ambient" }
   | { type: "setLighting"; lighting: LightingPreset }
   | { type: "setQuality"; quality: QualityPreset }
@@ -38,6 +42,7 @@ export function initialExplorerState(init?: { floor?: string | null; room?: stri
     viewMode,
     planFloor: room?.floor ?? floorFromParam ?? "GF",
     selectedRoomId: room?.id ?? null,
+    hoveredRoomId: null,
     cutaway: false,
     exploded: false,
     hotspots: true,
@@ -88,6 +93,10 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         cameraRequest: bump(state, "focus"),
       };
     }
+    case "hoverRoom":
+      return state.hoveredRoomId === action.id ? state : { ...state, hoveredRoomId: action.id };
+    case "setExploded":
+      return state.exploded === action.value || state.viewMode !== "whole" ? state : { ...state, exploded: action.value };
     case "toggle":
       return { ...state, [action.key]: !state[action.key] };
     case "setLighting":

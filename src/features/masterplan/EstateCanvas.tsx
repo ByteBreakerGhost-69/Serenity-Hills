@@ -211,6 +211,22 @@ function LabelProjector({ els, selectedId }: { els: MutableRefObject<Map<string,
 
 type Pose = [number, number, number, number, number, number];
 
+/** Jalur tur: melingkari kawasan melewati setiap distrik (urut sudut terhadap pusat), lalu kembali ke awal. */
+function buildTourCurve() {
+  const pts = DISTRICTS.map((d) => {
+    const [x, z] = toWorld(d.labelAt);
+    return { id: d.id, x, z, a: Math.atan2(z, x) };
+  }).sort((p, q) => p.a - q.a);
+  const curve = new THREE.CatmullRomCurve3(
+    pts.map((p) => new THREE.Vector3(p.x * 1.25, 210, p.z * 1.25)),
+    true,
+    "centripetal",
+  );
+  return { curve, stops: pts };
+}
+
+const TOUR_SECONDS = 48;
+
 function EstateCamera({ selectedId, reducedMotion, apiRef, wheelActive, pose: poseOverride }: { selectedId: string | null; reducedMotion: boolean; apiRef?: MutableRefObject<EstateCameraApi | null>; wheelActive: boolean; pose?: Pose }) {
   const ref = useRef<CameraControls>(null);
   const first = useRef(true);
@@ -231,17 +247,72 @@ function EstateCamera({ selectedId, reducedMotion, apiRef, wheelActive, pose: po
   useEffect(() => {
     if (ref.current) ref.current.mouseButtons.wheel = wheelActive ? CameraControlsImpl.ACTION.DOLLY : CameraControlsImpl.ACTION.NONE;
   }, [wheelActive]);
+  // Tur terbang: posisi & arah pandang dari kurva; berhenti saat pengguna menyeret kamera.
+  const tour = useRef<{ t: number; onStop: () => void; onDistrict: (id: string | null) => void; last: string | null } | null>(null);
+  const tourPath = useMemo(() => buildTourCurve(), []);
+  const invalidate = useThree((s) => s.invalidate);
+  const tmpP = useMemo(() => new THREE.Vector3(), []);
+  const tmpT = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, delta) => {
+    const tr = tour.current;
+    const c = ref.current;
+    if (!tr || !c) return;
+    tr.t = (tr.t + Math.min(delta, 0.05) / TOUR_SECONDS) % 1;
+    tourPath.curve.getPointAt(tr.t, tmpP);
+    tourPath.curve.getPointAt((tr.t + 0.12) % 1, tmpT);
+    // pandang ke depan dan ke bawah, sedikit ke arah pusat kawasan
+    tmpT.set(tmpT.x * 0.6, 0, tmpT.z * 0.6);
+    void c.setLookAt(tmpP.x, tmpP.y, tmpP.z, tmpT.x, tmpT.y, tmpT.z, true);
+    let near: string | null = null;
+    let best = 220 * 220;
+    for (const s of tourPath.stops) {
+      const d2 = (s.x * 1.25 - tmpP.x) ** 2 + (s.z * 1.25 - tmpP.z) ** 2;
+      if (d2 < best) {
+        best = d2;
+        near = s.id;
+      }
+    }
+    if (near !== tr.last) {
+      tr.last = near;
+      tr.onDistrict(near);
+    }
+    invalidate();
+  });
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const stop = () => {
+      if (!tour.current) return;
+      const done = tour.current.onStop;
+      tour.current = null;
+      done();
+    };
+    c.addEventListener("controlstart", stop);
+    return () => c.removeEventListener("controlstart", stop);
+  }, []);
+
   useEffect(() => {
     if (!apiRef) return;
     apiRef.current = {
       zoom: (dir) => void ref.current?.dolly(dir * 90, !reducedMotion),
       rotate: (dir) => void ref.current?.rotate((dir * Math.PI) / 8, 0, !reducedMotion),
       overview: () => void ref.current?.setLookAt(...OVERVIEW, !reducedMotion),
+      startTour: (onDistrict, onStop) => {
+        tour.current = { t: 0, onDistrict, onStop, last: null };
+        invalidate();
+      },
+      stopTour: () => {
+        if (!tour.current) return;
+        const done = tour.current.onStop;
+        tour.current = null;
+        done();
+        void ref.current?.setLookAt(...OVERVIEW, true);
+      },
     };
     return () => {
       apiRef.current = null;
     };
-  }, [apiRef, reducedMotion]);
+  }, [apiRef, reducedMotion, invalidate]);
   return (
     <CameraControls
       ref={ref}
@@ -259,6 +330,9 @@ export interface EstateCameraApi {
   zoom: (dir: -1 | 1) => void;
   rotate: (dir: -1 | 1) => void;
   overview: () => void;
+  /** Tur terbang mengelilingi distrik (tidak dipakai saat reduced motion). */
+  startTour: (onDistrict: (id: string | null) => void, onStop: () => void) => void;
+  stopTour: () => void;
 }
 
 export default function EstateCanvas({

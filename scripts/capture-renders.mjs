@@ -27,6 +27,7 @@ for (const [name, [w, h]] of Object.entries(SHOTS)) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   await page.goto(`${base}/capture?shot=${name}`, { waitUntil: "networkidle" });
   await page.waitForSelector('[data-capture-ready="1"]', { timeout: 120000 });
+  if (!name.startsWith("estate") && !name.startsWith("district")) await page.waitForSelector('html[data-villa-glb="ready"]', { timeout: 60000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: `public/images/renders/${name}.jpg`, type: "jpeg", quality: 84 });
   console.log("saved", name);

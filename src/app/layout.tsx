@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { ViewTransition } from "react";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -54,7 +55,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <MotionProvider>
           <Header />
           <main id="konten" tabIndex={-1} className="outline-none">
-            {children}
+            {/* Transisi antarhalaman: cross-fade singkat lewat View Transitions (CSS di globals.css). */}
+            <ViewTransition>{children}</ViewTransition>
           </main>
           <Footer />
         </MotionProvider>

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Box, Map as MapIcon, Pause, Play, RotateCcw, RotateCw, X, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRight, Box, Map as MapIcon, Pause, Play, Plane, RotateCcw, RotateCw, Square, X, ZoomIn, ZoomOut } from "lucide-react";
 import {
   AMENITIES,
   AMENITY_CATEGORY_LABEL,
@@ -41,6 +41,9 @@ const LAYER_LABEL: Record<keyof MasterplanLayers, string> = {
 export function MasterplanExplorer({ initialDistrict, initialMode }: { initialDistrict?: string | null; initialMode?: string | null }) {
   const reducedMotion = !!useReducedMotion();
   const [selectedId, setSelectedId] = useState<string | null>(getDistrict(initialDistrict)?.id ?? null);
+  const [touring, setTouring] = useState(false);
+  const [tourDistrict, setTourDistrict] = useState<string | null>(null);
+  const tourDistrictData = touring ? getDistrict(tourDistrict) : undefined;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [layers, setLayers] = useState<MasterplanLayers>(DEFAULT_LAYERS);
   const [category, setCategory] = useState<DistrictCategory | null>(null);
@@ -62,6 +65,7 @@ export function MasterplanExplorer({ initialDistrict, initialMode }: { initialDi
 
   const select = useCallback(
     (id: string | null) => {
+      cameraApi.current?.stopTour();
       setSelectedId(id);
       const d = getDistrict(id);
       if (d && mode === "2d") {
@@ -99,6 +103,7 @@ export function MasterplanExplorer({ initialDistrict, initialMode }: { initialDi
   const ambientOn = ambient && !reducedMotion;
 
   const resetView = () => {
+    cameraApi.current?.stopTour();
     setSelectedId(null);
     pz.reset();
     cameraApi.current?.overview();
@@ -238,8 +243,46 @@ export function MasterplanExplorer({ initialDistrict, initialMode }: { initialDi
                   />
                 </SceneErrorBoundary>
               )}
+              {/* Label distrik yang sedang dilewati tur (diumumkan ke pembaca layar). */}
+              <div aria-live="polite" className="pointer-events-none absolute left-4 top-16 z-20 md:left-6">
+                <AnimatePresence mode="wait">
+                  {tourDistrictData && (
+                    <motion.div
+                      key={tourDistrictData.id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      className="rounded-[2px] bg-ink/80 px-4 py-3 text-paper backdrop-blur-sm"
+                    >
+                      <p className="eyebrow measure text-limestone">{DISTRICT_CATEGORY_META[tourDistrictData.category].label}</p>
+                      <p className="display mt-1 text-2xl">{tourDistrictData.name}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
               <div className="absolute inset-x-0 bottom-0 z-20 p-3">
                 <div role="toolbar" aria-label="Kontrol kamera kawasan" className="mx-auto flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-[2px] bg-paper/95 p-1 shadow-sm">
+                  {!reducedMotion && (
+                    <IconButton
+                      label={touring ? "Hentikan tur kawasan" : "Tur terbang mengelilingi distrik"}
+                      pressed={touring}
+                      onClick={() => {
+                        if (touring) {
+                          cameraApi.current?.stopTour();
+                          return;
+                        }
+                        setTouring(true);
+                        cameraApi.current?.startTour(setTourDistrict, () => {
+                          setTouring(false);
+                          setTourDistrict(null);
+                        });
+                      }}
+                    >
+                      {touring ? <Square className="h-4 w-4" aria-hidden /> : <Plane className="h-4 w-4" aria-hidden />}
+                      <span>{touring ? "Berhenti" : "Tur"}</span>
+                    </IconButton>
+                  )}
                   <IconButton label="Putar ke kiri" onClick={() => cameraApi.current?.rotate(-1)}>
                     <RotateCcw className="h-4 w-4" aria-hidden />
                   </IconButton>
@@ -275,7 +318,7 @@ export function MasterplanExplorer({ initialDistrict, initialMode }: { initialDi
             </>
           )}
           <div className="pointer-events-none absolute bottom-3 left-3 z-10 max-sm:bottom-auto max-sm:top-3" style={mode === "3d" ? { bottom: "4.25rem" } : undefined}>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-paper">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-3 py-1 text-xs font-semibold text-paper">
               <span aria-hidden>◐</span> Konsep · tidak berskala
             </span>
           </div>
@@ -366,13 +409,13 @@ export function MasterplanExplorer({ initialDistrict, initialMode }: { initialDi
                 <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[2px] border hairline bg-line">
                   {selected.landArea && (
                     <div className="bg-ivory p-3">
-                      <dt className="text-[0.7rem] uppercase tracking-wider text-slate">Lahan indikatif</dt>
+                      <dt className="text-xs text-slate">Lahan indikatif</dt>
                       <dd className="display mt-1 text-2xl tabular">{formatMeasurement(selected.landArea)}</dd>
                     </div>
                   )}
                   {selected.unitEstimate && (
                     <div className="bg-ivory p-3">
-                      <dt className="text-[0.7rem] uppercase tracking-wider text-slate">Unit indikatif</dt>
+                      <dt className="text-xs text-slate">Unit indikatif</dt>
                       <dd className="display mt-1 text-2xl tabular">{formatMeasurement(selected.unitEstimate)}</dd>
                     </div>
                   )}

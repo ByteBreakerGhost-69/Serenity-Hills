@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { DEFAULT_LAYERS } from "@/features/masterplan/MasterplanSvg";
 import type { LightingPreset } from "@/features/scene/quality";
-import type { Pose } from "@/features/villa/VillaCanvas";
+import type { OrthoView, Pose } from "@/features/villa/VillaCanvas";
 import type { ViewMode } from "@/features/villa/explorer-state";
 
 const VillaCanvas = dynamic(() => import("@/features/villa/VillaCanvas"), { ssr: false });
@@ -16,6 +16,9 @@ export interface Shot {
   lighting: LightingPreset;
   viewMode?: ViewMode;
   selected?: string | null;
+  /** Kamera ortografis untuk perbandingan elevasi. */
+  ortho?: OrthoView;
+  landscape?: boolean;
 }
 
 /** Panggung render statis untuk membuat aset galeri/poster dari model konseptual sendiri (dev only). */
@@ -31,6 +34,8 @@ export function CaptureStage({ shot }: { shot: Shot }) {
           reducedMotion
           inView
           pose={shot.pose}
+          ortho={shot.ortho}
+          landscape={shot.landscape ?? true}
           onReady={() => setTimeout(() => setReady(true), 2500)}
         />
       ) : (

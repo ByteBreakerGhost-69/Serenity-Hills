@@ -25,7 +25,7 @@ export default function EstatePage() {
   return (
     <>
       <PageIntro
-        eyebrow="The Estate · konsep"
+        eyebrow="Kawasan · konsep"
         title="Sebuah kawasan yang tersusun di sekitar taman"
         crumbs={[{ href: "/", label: "Beranda" }, { label: "The Estate" }]}
         intro={<p>{ESTATE.tagline} Serenity Hills membagi kawasan menjadi distrik dengan karakter berbeda, disatukan oleh Central Park, danau, dan koridor hijau.</p>}
@@ -41,8 +41,8 @@ export default function EstatePage() {
         <div className="mt-6 grid gap-6 md:grid-cols-3">
           <ConceptNotice className="md:col-span-2">{ESTATE.statusNote}</ConceptNotice>
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[2px] border hairline bg-line">
-            <div className="bg-paper p-4"><dt className="text-[0.7rem] uppercase tracking-wider text-slate">Luas indikatif</dt><dd className="display text-3xl tabular">{formatMeasurement(ESTATE.siteArea)}</dd></div>
-            <div className="bg-paper p-4"><dt className="text-[0.7rem] uppercase tracking-wider text-slate">Unit indikatif</dt><dd className="display text-3xl tabular">{formatMeasurement(ESTATE.unitEstimate)}</dd></div>
+            <div className="bg-paper p-4"><dt className="text-xs text-slate">Luas indikatif</dt><dd className="display text-3xl tabular">{formatMeasurement(ESTATE.siteArea)}</dd></div>
+            <div className="bg-paper p-4"><dt className="text-xs text-slate">Unit indikatif</dt><dd className="display text-3xl tabular">{formatMeasurement(ESTATE.unitEstimate)}</dd></div>
           </dl>
         </div>
         <div className="mt-16"><LandUseBar /></div>
@@ -55,7 +55,7 @@ export default function EstatePage() {
               <Reveal as="li" key={d.id} delay={(i % 2) * 0.05} className="bg-paper">
                 <Link href={`/estate/districts/${d.slug}`} className="group flex h-full flex-col gap-4 p-6 transition-colors hover:bg-ivory md:p-8">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate">
                       <span className="h-3 w-3 rounded-full border" style={{ background: DISTRICT_CATEGORY_META[d.category].fill, borderColor: DISTRICT_CATEGORY_META[d.category].stroke }} aria-hidden />
                       {DISTRICT_CATEGORY_META[d.category].label}
                     </span>

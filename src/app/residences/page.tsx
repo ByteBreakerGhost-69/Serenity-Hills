@@ -14,7 +14,7 @@ export default function ResidencesPage() {
   return (
     <>
       <PageIntro
-        eyebrow="Residences"
+        eyebrow="Hunian"
         title="Tiga cara tinggal di Serenity Hills"
         crumbs={[{ href: "/", label: "Beranda" }, { label: "Residences" }]}
         intro={<p>Villa, townhouse, dan hunian mid-rise dalam satu lanskap. Harga, stok, dan ketersediaan unit tidak ditampilkan karena belum ditetapkan.</p>}

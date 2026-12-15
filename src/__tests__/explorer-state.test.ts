@@ -47,4 +47,20 @@ describe("state penjelajah villa", () => {
     expect(activeFloorFor("whole", true, false)).toBe("FF");
     expect(activeFloorFor("GF", false, false)).toBe("GF");
   });
+
+  it("hover ruang dibagi denah 2D & model 3D (ID sama)", () => {
+    const s0 = initialExplorerState();
+    expect(s0.hoveredRoomId).toBeNull();
+    const s1 = explorerReducer(s0, { type: "hoverRoom", id: "GF-DINING" });
+    expect(s1.hoveredRoomId).toBe("GF-DINING");
+    // hover yang sama tidak membuat state baru (tidak memicu render ulang)
+    expect(explorerReducer(s1, { type: "hoverRoom", id: "GF-DINING" })).toBe(s1);
+  });
+
+  it("urai otomatis hanya berlaku pada tampilan rumah utuh", () => {
+    const whole = explorerReducer(initialExplorerState(), { type: "setExploded", value: true });
+    expect(whole.exploded).toBe(true);
+    const gf = initialExplorerState({ floor: "1" });
+    expect(explorerReducer(gf, { type: "setExploded", value: true })).toBe(gf);
+  });
 });

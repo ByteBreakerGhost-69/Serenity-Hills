@@ -21,7 +21,7 @@ export function PageIntro({
         <Breadcrumbs items={crumbs} />
         <div className="mt-10 grid gap-10 md:grid-cols-12 md:items-end">
           <div className="md:col-span-8">
-            <p className="eyebrow mb-5 text-bronze-text">{eyebrow}</p>
+            <p className="eyebrow measure mb-5 text-bronze-text">{eyebrow}</p>
             <h1 className="display text-[2.8rem] sm:text-6xl md:text-[4.6rem]">{title}</h1>
             {intro && <div className="mt-7 max-w-2xl text-[1.05rem] leading-relaxed text-ink/75">{intro}</div>}
           </div>

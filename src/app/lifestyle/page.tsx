@@ -52,7 +52,7 @@ export default function LifestylePage() {
   return (
     <>
       <PageIntro
-        eyebrow="Lifestyle"
+        eyebrow="Gaya hidup"
         title="Kehidupan yang tenang dirancang dari luar ke dalam"
         crumbs={[{ href: "/", label: "Beranda" }, { label: "Lifestyle" }]}
         intro={<p>Lanskap, rekreasi, dan arah keberlanjutan dalam konsep Serenity Hills.</p>}

@@ -1,0 +1,79 @@
+{
+  "$comment": "Diukur dari reference-assets/blueprints/Serenity Hills Luxury Villa Blueprint.png (1536x1024). Koordinat *Px = piksel sumber blueprint. Meter = dinormalkan agar dinding fasad = 28.0 m (keputusan pemilik 2026-12-15). Lihat docs/elevation-spec.md.",
+  "source": "reference-assets/blueprints/Serenity Hills Luxury Villa Blueprint.png",
+  "dimensionNote": { "labelM": 12.5, "tickTopPx": 771, "tickBottomPx": 916, "status": "graphic-note" },
+  "normalization": { "wallWidthM": 28.0, "wallWidthPx": 365, "metersPerPx": 0.076712, "plotWidthM": 30.0, "plotDepthM": 40.0 },
+  "front": {
+    "crop": { "file": "reference-assets/elevations/front-elevation.png", "originPx": [40, 745] },
+    "groundYPx": 914,
+    "centerXPx": 327.5,
+    "wallsXPx": [145, 510],
+    "plinthTopYPx": 906,
+    "canopy": { "xPx": [133, 525], "yPx": [847, 853] },
+    "mainRoof": { "eaveXPx": [120, 535], "eaveYPx": 803, "ridgeYPx": 762 },
+    "centralRoof": { "eaveXPx": [227, 428], "eaveYPx": 784, "ridgeYPx": 757 },
+    "piersXPx": [[253, 265], [392, 403]],
+    "windows": {
+      "firstFloorYPx": [805, 846],
+      "groundFloorYPx": [858, 898],
+      "doorYPx": [858, 905]
+    },
+    "bays": [
+      { "id": "outer-left", "xPx": [148, 175], "panes": 1 },
+      { "id": "wing-left", "xPx": [175, 242], "panes": 4 },
+      { "id": "portico-side-left", "xPx": [265, 293], "panes": 2 },
+      { "id": "center", "xPx": [303, 353], "panes": 4, "groundFloor": "double-door" },
+      { "id": "portico-side-right", "xPx": [365, 392], "panes": 2 },
+      { "id": "wing-right", "xPx": [417, 473], "panes": 4 },
+      { "id": "outer-right", "xPx": [482, 507], "panes": 1 }
+    ]
+  },
+  "side": {
+    "crop": { "file": "reference-assets/elevations/side-elevation.png", "originPx": [610, 745] },
+    "assumedView": "from-left-front-on-right",
+    "groundYPx": 914,
+    "centerXPx": 894.5,
+    "wallsXPx": [712, 1077],
+    "centralVolumeXPx": [792, 975],
+    "canopy": { "xPx": [703, 1095], "yPx": [850, 856] },
+    "centralRoof": { "eaveXPx": [765, 1000], "eaveYPx": 803, "ridgeYPx": 760 },
+    "frontWingRoof": { "eaveXPx": [917, 1067], "eaveYPx": 805, "ridgeYPx": 779 },
+    "balconies": [
+      { "id": "rear", "xPx": [712, 792] },
+      { "id": "front", "xPx": [975, 1078] }
+    ],
+    "balconyRailTopYPx": 833,
+    "balconyFloorYPx": 848
+  },
+  "targetsM": {
+    "wallWidth": 28.0,
+    "wallDepth": 28.0,
+    "plinthHeight": 0.61,
+    "firstFloorLevel": 4.91,
+    "canopyBand": [4.68, 5.14],
+    "mainEave": 8.52,
+    "mainRidge": 11.66,
+    "centralEave": 9.97,
+    "centralRidge": 12.04,
+    "frontWingRidge": 10.36,
+    "mainEaveWidthMeasured": 31.84,
+    "mainEaveOverhangMeasured": 1.92,
+    "mainEaveOverhangClamped": 1.0,
+    "centralRoofEaveWidth": 15.42,
+    "canopyWidth": 30.07,
+    "porticoOuterWidth": 11.5,
+    "pierWidth": 0.9,
+    "firstFloorWindowHeadSill": [8.36, 5.22],
+    "groundFloorWindowHeadSill": [4.3, 1.23],
+    "balconyRailHeight": 1.15,
+    "sideCentralVolumeWidth": 14.04
+  },
+  "passCriteria": {
+    "silhouetteWidthHeightMaxDeviation": 0.03,
+    "bayCountPerFloor": 7,
+    "roofTiers": 3,
+    "canopyBand": true,
+    "porticoDoubleHeightSquarePiers": true,
+    "glassBalcony": true
+  }
+}

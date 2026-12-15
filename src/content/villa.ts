@@ -18,14 +18,15 @@ export const PLOT = { widthM: 30, depthM: 40 } as const;
 
 /**
  * Asumsi pemodelan 3D (konseptual, belum dikonfirmasi arsitek).
- * Blueprint hanya mencantumkan catatan grafis elevasi ±12.50 m.
+ * Ketinggian diukur dari tampak depan/samping blueprint, dinormalkan ke dinding fasad 28 m
+ * (docs/elevation-spec.md §2). Blueprint hanya mencantumkan catatan grafis elevasi ±12.50 m.
  */
 export const MODEL_ASSUMPTIONS = {
-  plinthM: 0.45,
-  groundFloorHeightM: 4.0,
-  firstFloorHeightM: 3.6,
-  roofRiseM: 3.6,
-  roofOverhangM: 1.1,
+  plinthM: 0.61,
+  groundFloorHeightM: 4.3,
+  firstFloorHeightM: 3.61,
+  roofRiseM: 3.14,
+  roofOverhangM: 1.0,
   wallThicknessM: 0.2,
 } as const;
 
