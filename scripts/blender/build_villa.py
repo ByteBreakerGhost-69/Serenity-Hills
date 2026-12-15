@@ -119,8 +119,12 @@ def fbox(group, axis, a0, a1, d0, d1, y0, y1, mat, part="cut"):
         box(group, part, mat, d0, d1, a0, a1, y0, y1)
 
 
+FACADE_LINES = []  # (grup, sumbu, bidang, a0, a1) — partisi tidak digambar di atas dinding fasad
+
+
 def facade(group, axis, plane, outward, a0, a1, y0, y1, openings, t=WALL_T):
     """Dinding fasad dengan bukaan: pier, ambang bawah, lintel, kusen, mullion, kaca, ambang batu."""
+    FACADE_LINES.append((group, axis, plane, min(a0, a1), max(a0, a1)))
     inner = plane - outward * t
     wd = (min(plane, inner), max(plane, inner))
     cursor = a0
@@ -163,6 +167,12 @@ def facade(group, axis, plane, outward, a0, a1, y0, y1, openings, t=WALL_T):
         # kaca (tipis, di tengah kedalaman kusen)
         gm = plane - outward * (sb + fd / 2)
         fbox(group, axis, o0 + fw, o1 - fw, gm - 0.01, gm + 0.01, sill + fw, head - fw, "glass")
+        # architrave: bingkai plester putih yang menonjol di sekeliling bukaan
+        if op.get("trim", True):
+            tw, tp = 0.2, (min(plane, plane + outward * 0.07), max(plane, plane + outward * 0.07))
+            fbox(group, axis, o0 - tw, o0, *tp, sill if kind == "door" else sill - 0.06, head + tw, "fascia")
+            fbox(group, axis, o1, o1 + tw, *tp, sill if kind == "door" else sill - 0.06, head + tw, "fascia")
+            fbox(group, axis, o0 - tw, o1 + tw, *tp, head, head + tw, "fascia")
         # ambang batu (jendela saja)
         if kind == "window" and sill > y0 + 0.05:
             s = (plane - outward * 0.05, plane + outward * 0.06)
@@ -174,8 +184,13 @@ def win(a0, a1, sill, head, panes=1, kind="window"):
     return {"a0": a0, "a1": a1, "sill": sill, "head": head, "panes": panes, "kind": kind}
 
 
-def hip(group, mat, x0, z0, x1, z1, y0, rise):
-    """Atap perisai di koordinat denah; bubungan sejajar sisi terpanjang."""
+def hip(group, mat, x0, z0, x1, z1, y0, rise, edges=("rear", "front", "left", "right"), side_z=None, soffit_z=None):
+    """Atap perisai di koordinat denah; bubungan sejajar sisi terpanjang.
+
+    edges   : tepi yang diberi fascia (tepi yang tertutup atap lain dilewati agar tidak bertumpuk)
+    side_z  : rentang z fascia sisi kiri/kanan (default seluruh kedalaman)
+    soffit_z: rentang z plafon teritis (default seluruh kedalaman)
+    """
     w, d = x1 - x0, z1 - z0
     y1 = y0 + rise
     P = lambda x, z, y: (x - 15.0, 20.0 - z, y)
@@ -189,13 +204,19 @@ def hip(group, mat, x0, z0, x1, z1, y0, rise):
         ra, rb = P(x0 + r, z0 + r, y1), P(x0 + r, z1 - r, y1)
         faces = [[A_, D_, rb, ra], [C_, B_, ra, rb], [B_, A_, ra], [D_, C_, rb]]
     POLYS[(group, "base", mat)].extend(faces)
-    # fascia keliling, plafon teritis (soffit)
-    ft, fh = 0.07, 0.26
-    box(group, "base", "fascia", x0 - ft, x1 + ft, z0 - ft, z0, y0 - fh, y0)
-    box(group, "base", "fascia", x0 - ft, x1 + ft, z1, z1 + ft, y0 - fh, y0)
-    box(group, "base", "fascia", x0 - ft, x0, z0, z1, y0 - fh, y0)
-    box(group, "base", "fascia", x1, x1 + ft, z0, z1, y0 - fh, y0)
-    box(group, "base", "fascia", x0, x1, z0, z1, y0 - fh - 0.04, y0 - fh)
+    # fascia (lebih dalam, sesuai pita tebal di bawah atap pada elevasi) + plafon teritis (soffit)
+    ft, fh = 0.08, 0.38
+    sz0, sz1 = side_z or (z0, z1)
+    if "rear" in edges:
+        box(group, "base", "fascia", x0 - ft, x1 + ft, z0 - ft, z0, y0 - fh, y0)
+    if "front" in edges:
+        box(group, "base", "fascia", x0 - ft, x1 + ft, z1, z1 + ft, y0 - fh, y0)
+    if "left" in edges:
+        box(group, "base", "fascia", x0 - ft, x0, sz0, sz1, y0 - fh, y0)
+    if "right" in edges:
+        box(group, "base", "fascia", x1, x1 + ft, sz0, sz1, y0 - fh, y0)
+    oz0, oz1 = soffit_z or (z0, z1)
+    box(group, "base", "fascia", x0, x1, oz0, oz1, y0 - fh - 0.04, y0 - fh)
 
 
 def rect_minus(x0, x1, z0, z1, holes):
@@ -299,6 +320,23 @@ facade("FF", "x", FF_REAR, -1, X0, X1, *ff_y, [
     win(4.3, 9.1, *FF_WIN, 3), win(14.6, 19.4, 6.8, 8.2, 3), win(22.6, 26.2, 6.8, 8.2, 2),
 ])
 
+# Pilaster di batas bay tampak depan (spec §3) dan di sudut fasad
+bounds = [((bays[i][1] + bays[i + 1][0]) / 2, bays[i + 1][0] - bays[i][1]) for i in range(len(bays) - 1)]
+for xm, gap in bounds:
+    pw = max(0.26, min(0.45, gap - 0.04))
+    box("FF", "cut", "fascia", xm - pw / 2, xm + pw / 2, FF_FRONT, FF_FRONT + 0.1, FF, EAVE - 0.45)
+    if xm < PIER_L[0] - 0.5:  # lantai dasar kiri (sisi kanan tertutup portico & garasi)
+        box("GF", "cut", "fascia", xm - pw / 2, xm + pw / 2, GF_FRONT, GF_FRONT + 0.1, GF, FF - SLAB)
+for cx in (X0, X1 - 0.45):
+    box("FF", "cut", "fascia", cx, cx + 0.45, FF_FRONT, FF_FRONT + 0.1, FF, EAVE - 0.45)
+    box("GF", "cut", "fascia", cx, cx + 0.45, GF_FRONT, GF_FRONT + 0.1, GF, FF - SLAB)
+# Frieze: pita tebal di puncak dinding lantai 2 (di bawah teritis), keempat sisi
+fz = (EAVE - 0.45, EAVE)
+box("FF", "cut", "fascia", X0 - 0.08, X1 + 0.08, FF_FRONT, FF_FRONT + 0.08, *fz)
+box("FF", "cut", "fascia", X0 - 0.08, X1 + 0.08, FF_REAR - 0.08, FF_REAR, *fz)
+box("FF", "cut", "fascia", X0 - 0.08, X0, FF_REAR, FF_FRONT, *fz)
+box("FF", "cut", "fascia", X1, X1 + 0.08, FF_REAR, FF_FRONT, *fz)
+
 # Balkon depan dengan railing kaca (spec §4)
 for (a0, a1, d) in [(EX0 + 0.35, EX1 - 0.35, "front")]:
     box("FF", "lower", "railglass", a0, a1, BALCONY_EDGE + 0.33, BALCONY_EDGE + 0.35, FF, FF + RAIL_H - 0.05)
@@ -326,8 +364,17 @@ for fl, (y0, y1) in (("GF", (GF, FF - SLAB)), ("FF", (FF, EAVE - 0.3))):
             ("w", [(x - 0.6, z + d * t_) for t_ in (.2, .5, .8)], (x, x + 0.12, z, z + d)),
             ("e", [(x + w + 0.6, z + d * t_) for t_ in (.2, .5, .8)], (x + w - 0.12, x + w, z, z + d)),
         ]:
-            covered = sum(any(o["id"] != r["id"] and inside(px, pz, o["rect"]) for o in enc) for px, pz in pts)
-            if covered >= 2:
+            # Setiap tepi ruang tertutup diberi dinding, kecuali yang berimpit dengan dinding fasad
+            # (ruang denah tidak selalu menempel ke fasad elevasi, sehingga partisi menjaga keterbacaan ruang).
+            if edge in ("n", "s"):
+                line_axis, pos, a_lo, a_hi = "x", (z if edge == "n" else z + d), x, x + w
+            else:
+                line_axis, pos, a_lo, a_hi = "z", (x if edge == "w" else x + w), z, z + d
+            on_facade = any(
+                g == fl and ax == line_axis and abs(pl - pos) < 0.5 and min(a_hi, b1) - max(a_lo, b0) > 0.5 * (a_hi - a_lo)
+                for g, ax, pl, b0, b1 in FACADE_LINES
+            )
+            if not on_facade:
                 box(fl, "cut", "plaster", bx[0], bx[1], bx[2], bx[3], y0, y1)
 
 # ══ Tangga lantai dasar (anak tangga melayang + spine) ═════════════════════════════
@@ -352,13 +399,18 @@ front_eave = CANOPY_FRONT + 0.5
 side_m = SPEC["normalization"]["metersPerPx"]
 side_z = lambda px: 20.0 + (px - SPEC["side"]["centerXPx"]) * side_m
 main_z0, main_z1 = side_z(SPEC["side"]["centralRoof"]["eaveXPx"][0]), side_z(SPEC["side"]["centralRoof"]["eaveXPx"][1])
-hip("ROOF", "roof", EX0, 5.6, EX1, main_z0 + 4.5, EAVE, 1.5)                                  # sayap belakang (rendah)
-hip("ROOF", "roof", EX0, main_z0, EX1, main_z1, EAVE, T["mainRidge"] - EAVE)                  # utama, bubungan 11.66
-hip("ROOF", "roof", EX0, side_z(SPEC["side"]["frontWingRoof"]["eaveXPx"][0]), EX1, front_eave,
-    EAVE, T["frontWingRidge"] - EAVE)                                                         # sayap depan, 10.36
-# Atap tengah/portico (tampak depan): bertumpu di lereng sayap depan, menutup portico & balkon.
-hip("ROOF", "roof", PORTICO_C - CENTRAL_W / 2, 26.5, PORTICO_C + CENTRAL_W / 2, CANOPY_FRONT + 1.0,
-    T["centralEave"], T["centralRidge"] - T["centralEave"])                                   # tengah, 12.04
+# Atap utama menutup seluruh bagian belakang (tanpa sayap belakang terpisah yang bertumpuk).
+# Kemiringan utama (±16°) ≈ sayap depan (±16°) sehingga pertemuannya membentuk lembah yang bersih.
+front_z0 = side_z(SPEC["side"]["frontWingRoof"]["eaveXPx"][0])
+hip("ROOF", "roof", EX0, 5.6, EX1, main_z1, EAVE, T["mainRidge"] - EAVE, edges=("rear", "left", "right"))
+hip("ROOF", "roof", EX0, front_z0, EX1, front_eave, EAVE, T["frontWingRidge"] - EAVE,
+    edges=("front", "left", "right"), side_z=(main_z1, front_eave), soffit_z=(main_z1, front_eave))   # sayap depan, 10.36
+# Atap tengah/portico: tepi belakang diletakkan di z tempat lereng sayap depan > teritisnya (tersembunyi),
+# sehingga tidak ada fascia yang melayang di atas atap sayap depan.
+front_slope = (T["frontWingRidge"] - EAVE) / ((front_eave - front_z0) / 2)
+t3_z0 = front_z0 + (T["centralEave"] - EAVE) / front_slope + 0.35
+hip("ROOF", "roof", PORTICO_C - CENTRAL_W / 2, t3_z0, PORTICO_C + CENTRAL_W / 2, CANOPY_FRONT + 1.0,
+    T["centralEave"], T["centralRidge"] - T["centralEave"], edges=("front", "left", "right"))  # tengah, 12.04
 hip("ROOF", "roof", GARAGE[0] - 0.3, GARAGE[2] - 0.3, min(GARAGE[1] + 0.5, PLOT_W - 0.1), GARAGE[3] + 0.5, GARAGE_EAVE, 0.65)
 # Balok portico di atas pier
 box("ROOF", "base", "fascia", PIER_L[0], PIER_R[1], *PIER_Z, T["centralEave"] - 0.6, T["centralEave"])

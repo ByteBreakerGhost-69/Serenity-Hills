@@ -117,7 +117,8 @@ function useMaterials(detail: boolean) {
         { pattern: "courses", spacing: 0.24, joint: 0.45, scale: 1.1, tone: 0.2, rough: 0.3, bump: 0.02 * k },
         { roughness: 0.62, side: THREE.DoubleSide, flatShading: true },
       ),
-      fascia: surfaceMaterial("#d5cdbd", { scale: 1.2, tone: 0.06, bump: 0.003 * k }, { roughness: 0.8 }),
+      // Bingkai, pilaster, frieze, pita kanopi, dan fascia: putih terang seperti garis putih pada elevasi.
+      fascia: surfaceMaterial("#f4f1ea", { scale: 1.2, tone: 0.04, bump: 0.002 * k }, { roughness: 0.7 }),
       timber: surfaceMaterial("#7d5b3f", { pattern: "planks", spacing: 0.16, joint: 0.45, scale: 0.8, tone: 0.1, bump: 0.006 * k }, { roughness: 0.55 }),
       furniture: surfaceMaterial("#d9d0c0", { scale: 0.35, tone: 0.12, bump: 0.003 * k }, { roughness: 0.96 }),
       column: surfaceMaterial("#e3ddd0", { scale: 1.0, tone: 0.07, bump: 0.003 * k, aoBase: GF_LEVEL, aoStrength: 0.25 }, { roughness: 0.68 }),
